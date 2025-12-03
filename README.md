@@ -1,7 +1,8 @@
 # real-time-forum
 
-## Structure
+# Project Files Structure:
 
+```
 real-time-forum/
 │
 ├── main.go
@@ -49,3 +50,4 @@ real-time-forum/
 │
 ├── .gitignore
 └── README.md
+```
