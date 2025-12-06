@@ -16,6 +16,7 @@ func main() {
 	http.Handle("/js/", fs)
 	http.Handle("/assets/", fs)
 
+	http.HandleFunc("/api/auth/status", handlers.AuthStatusHandler)
 	http.HandleFunc("/", handlers.IndexHandler)
 	http.HandleFunc("/login", handlers.LoginHandler)
 	http.HandleFunc("/register", handlers.RegisterHandler)

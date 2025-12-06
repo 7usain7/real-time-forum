@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"real-time-forum/backend/config"
 	"real-time-forum/backend/database"
@@ -16,6 +17,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
+
 	if r.Method == http.MethodPost {
 		LoginPOST(w, r)
 		return
@@ -239,12 +241,6 @@ func CurrentUsername(r *http.Request) string {
 	return username
 }
 
-// getUserIDbyusername gets user ID by username
-func getUserIDbyusername(username string) (int, error) {
-	id, _, _, _, _, err := database.GetUserByUsername(username)
-	return id, err
-}
-
 // getSessionID gets session ID from cookie
 func getSessionID(r *http.Request) string {
 	c, err := r.Cookie("session_id")
@@ -252,4 +248,21 @@ func getSessionID(r *http.Request) string {
 		return ""
 	}
 	return c.Value
+}
+
+func AuthStatusHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	username := CurrentUsername(r)
+
+	if username != "" {
+		json.NewEncoder(w).Encode(map[string]any{
+			"authenticated": true,
+			"username":      username,
+		})
+	} else {
+		json.NewEncoder(w).Encode(map[string]any{
+			"authenticated": false,
+		})
+	}
 }

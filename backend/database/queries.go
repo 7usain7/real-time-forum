@@ -2,6 +2,7 @@ package database
 
 import (
 	"database/sql"
+	"fmt"
 	"time"
 )
 
@@ -36,6 +37,7 @@ func GetUserByID(id int) (string, string, string, time.Time, error) {
 }
 
 func CreateUser(email, username, passwordHash string) (int, error) {
+	fmt.Println("Creating user:", email, username)
 	result, err := DB.Exec(
 		`INSERT INTO users (email, username, password_hash) VALUES (?, ?, ?)`,
 		email, username, passwordHash,

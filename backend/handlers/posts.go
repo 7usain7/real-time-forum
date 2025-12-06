@@ -9,10 +9,10 @@ import (
 )
 
 func IndexHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method == http.MethodPost {
-		handleCreatePost(w, r)
-		return
-	}
+	// if r.Method == http.MethodPost {
+	// 	handleCreatePost(w, r)
+	// 	return
+	// }
 
 	if r.URL.Path != "/" {
 		w.WriteHeader(http.StatusNotFound)
@@ -106,7 +106,7 @@ func handleCreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	uid, err := getUserIDbyusername(username)
+	uid, _, _, _, _, err := database.GetUserByUsername(username)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		config.WriteErrorLog("error.log", "failed to get user ID: "+err.Error())
