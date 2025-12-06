@@ -1,72 +1,100 @@
-package backend
+package handlers
 
 import (
-	"crypto/rand"
 	"database/sql"
-	"encoding/hex"
 	"net/http"
-	"net/mail"
 	"real-time-forum/backend/config"
 	"real-time-forum/backend/database"
+	"real-time-forum/backend/models"
 	"strings"
 	"time"
-
-	"golang.org/x/crypto/bcrypt"
 )
 
+// LoginHandler handles login page
+func LoginHandler(w http.ResponseWriter, r *http.Request) {
+	if CurrentUsername(r) != "" {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	if r.Method == http.MethodPost {
+		LoginPOST(w, r)
+		return
+	}
+
+	renderPage(w, r, "index", "login")
+}
+
+// RegisterHandler handles user registration
+func RegisterHandler(w http.ResponseWriter, r *http.Request) {
+	if CurrentUsername(r) != "" {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	if r.Method == http.MethodPost {
+		RegisterPOST(w, r)
+		return
+	}
+	renderPage(w, r, "register", nil)
+}
+
 func RegisterPOST(w http.ResponseWriter, r *http.Request) {
-	err := r.ParseForm()
-	if err != nil {
+	if err := r.ParseForm(); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		renderPage(w, r, "error", config.BadRequest)
 		return
 	}
-	email := r.FormValue("email")
-	username := r.FormValue("username")
+
+	email := strings.TrimSpace(r.FormValue("email"))
+	username := strings.TrimSpace(r.FormValue("username"))
 	password := r.FormValue("password")
 
-	if strings.TrimSpace(email) == "" || strings.TrimSpace(username) == "" || strings.TrimSpace(password) == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		renderPage(w, r, "register", "Invalid input")
+	// Use model validation
+	if validationErrors := models.ValidateRegistration(email, username, password); len(validationErrors) > 0 {
+		sessionID := getSessionID(r)
+		if sessionID != "" {
+			SetValidationErrors(sessionID, validationErrors)
+		}
+		http.Redirect(w, r, "/register", http.StatusSeeOther)
 		return
 	}
 
-	// Check password length
-	if len(strings.TrimSpace(password)) < 8 {
-		w.WriteHeader(http.StatusBadRequest)
-		renderPage(w, r, "register", "Password must be at least 8 characters long")
+	// Check if user already exists
+	usernameExists, emailExists, err := database.CheckUserExists(username, email)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		config.WriteErrorLog("error.log", "database error during registration: "+err.Error())
+		renderPage(w, r, "error", config.InternalServerError)
 		return
 	}
 
-	// Password hashing
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if usernameExists || emailExists {
+		w.WriteHeader(http.StatusConflict)
+		if emailExists {
+			renderPage(w, r, "register", "Email already in use")
+		} else {
+			renderPage(w, r, "register", "Username already in use")
+		}
+		return
+	}
+
+	// Hash password using model
+	hash, err := models.HashPassword(password)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		config.WriteErrorLog("error.log", "failed to hash password: "+err.Error())
 		renderPage(w, r, "error", config.InternalServerError)
 		return
 	}
-	if !IsEmail(email) {
-		w.WriteHeader(http.StatusBadRequest)
-		renderPage(w, r, "register", "Incorrect Email")
+
+	// Create user
+	_, err = database.CreateUser(email, username, hash)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		config.WriteErrorLog("error.log", "failed to create user: "+err.Error())
+		renderPage(w, r, "error", config.InternalServerError)
 		return
 	}
 
-	_, err = database.DB.Exec(`
-	INSERT INTO users(email,username,password_hash)
-	VALUES (?,?,?)`, email, username, string(hash))
-	if err != nil {
-		w.WriteHeader(http.StatusConflict)
-		if strings.Contains(err.Error(), "users.email") {
-			renderPage(w, r, "register", "Email already in use")
-			return
-		} else if strings.Contains(err.Error(), "users.username") {
-			renderPage(w, r, "register", "Username already in use")
-			return
-		}
-		renderPage(w, r, "error", config.Conflict)
-		return
-	}
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 
@@ -77,59 +105,83 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 		renderPage(w, r, "error", config.InternalServerError)
 		return
 	}
-	username := r.FormValue("username")
+
+	identifier := strings.TrimSpace(r.FormValue("username")) // Your form uses "username" field
 	password := r.FormValue("password")
-	if username == "" || password == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		renderPage(w, r, "error", config.BadRequest)
+
+	// Use model validation
+	if validationErrors := models.ValidateLogin(identifier, password); len(validationErrors) > 0 {
+		sessionID := getSessionID(r)
+		if sessionID != "" {
+			SetValidationErrors(sessionID, validationErrors)
+		}
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
 
+	// Try to get user by username or email
 	var userID int
 	var hash string
-	invalidAuth := "Invalid username or password"
 
-	err := database.DB.QueryRow(`
-	SELECT id, password_hash FROM users WHERE username = ?`, username).Scan(&userID, &hash)
+	// First try username
+	err := database.DB.QueryRow(`SELECT id, password_hash FROM users WHERE username = ?`, identifier).Scan(&userID, &hash)
+
+	// If not found by username, try email
+	if err == sql.ErrNoRows && models.IsEmail(identifier) {
+		err = database.DB.QueryRow(`SELECT id, password_hash FROM users WHERE email = ?`, identifier).Scan(&userID, &hash)
+	}
+
 	if err == sql.ErrNoRows {
 		w.WriteHeader(http.StatusUnauthorized)
-		renderPage(w, r, "login", invalidAuth)
+		renderPage(w, r, "login", "Invalid username or password")
 		return
 	}
+
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		config.WriteErrorLog("error.log", "database error during login: "+err.Error())
 		renderPage(w, r, "error", config.InternalServerError)
 		return
 	}
-	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {
+
+	// Check password using model
+	if !models.CheckPassword(hash, password) {
 		w.WriteHeader(http.StatusUnauthorized)
-		renderPage(w, r, "login", invalidAuth)
+		renderPage(w, r, "login", "Invalid username or password")
 		return
 	}
-	sessionid, err := randomHex(32)
+
+	// Generate session ID using model
+	sessionid, err := models.GenerateSessionID()
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		config.WriteErrorLog("error.log", "failed to generate session ID: "+err.Error())
 		renderPage(w, r, "error", config.InternalServerError)
 		return
 	}
+
 	expires := time.Now().Add(24 * time.Hour)
 
-	_, err = database.DB.Exec(`
-	INSERT INTO sessions(id, user_id,expires_at) VALUES(?,?,?)`, sessionid, userID, expires.UTC())
+	// Create session
+	err = database.CreateSession(sessionid, userID, expires.UTC())
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		config.WriteErrorLog("error.log", "failed to create session: "+err.Error())
 		renderPage(w, r, "error", config.InternalServerError)
 		return
 	}
+
+	// Get username for cookie
+	var username string
+	database.DB.QueryRow(`SELECT username FROM users WHERE id = ?`, userID).Scan(&username)
+
+	// Set cookies
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session_user",
-		Value:    username, // directly store username here
+		Value:    username,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   false, // true if using HTTPS
+		Secure:   false,
 		SameSite: http.SameSiteLaxMode,
 	})
 
@@ -143,7 +195,6 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 	})
 
 	http.Redirect(w, r, "/", http.StatusSeeOther)
-
 }
 
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {
@@ -155,8 +206,9 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 
 	c, err := r.Cookie("session_id")
 	if err == nil && c.Value != "" {
-		database.DB.Exec(`DELETE FROM sessions WHERE id = ?`, c.Value)
+		database.DeleteSession(c.Value)
 	}
+
 	http.SetCookie(w, &http.Cookie{
 		Name:   "session_id",
 		Value:  "",
@@ -165,18 +217,39 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	})
 
 	http.Redirect(w, r, "/", http.StatusSeeOther)
-
 }
 
-func randomHex(n int) (string, error) {
-	b := make([]byte, n)
-	if _, err := rand.Read(b); err != nil {
-		return "", err
+// CurrentUsername checks if user is logged in
+func CurrentUsername(r *http.Request) string {
+	c, err := r.Cookie("session_id")
+	if err != nil || c.Value == "" {
+		return ""
 	}
-	return hex.EncodeToString(b), nil
+
+	_, username, expires, err := database.GetSession(c.Value)
+	if err != nil {
+		return ""
+	}
+
+	if models.IsSessionExpired(expires) {
+		database.DeleteSession(c.Value)
+		return ""
+	}
+
+	return username
 }
 
-func IsEmail(email string) bool {
-	_, err := mail.ParseAddress(email)
-	return err == nil
+// getUserIDbyusername gets user ID by username
+func getUserIDbyusername(username string) (int, error) {
+	id, _, _, _, _, err := database.GetUserByUsername(username)
+	return id, err
+}
+
+// getSessionID gets session ID from cookie
+func getSessionID(r *http.Request) string {
+	c, err := r.Cookie("session_id")
+	if err != nil || c.Value == "" {
+		return ""
+	}
+	return c.Value
 }
