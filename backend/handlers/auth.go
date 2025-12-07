@@ -7,6 +7,7 @@ import (
 	"real-time-forum/backend/config"
 	"real-time-forum/backend/database"
 	"real-time-forum/backend/models"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -46,15 +47,22 @@ func RegisterPOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	username := strings.TrimSpace(r.FormValue("nickname"))
 	email := strings.TrimSpace(r.FormValue("email"))
-	username := strings.TrimSpace(r.FormValue("username"))
+	firstName := strings.TrimSpace(r.FormValue("first_name"))
+	lastName := strings.TrimSpace(r.FormValue("last_name"))
+	age, _ := strconv.Atoi(strings.TrimSpace(r.FormValue("age")))
+	gender := strings.TrimSpace(r.FormValue("gender"))
 	password := r.FormValue("password")
+	confirmPassword := r.FormValue("confirm_password")
 
 	// Use model validation
-	if validationErrors := models.ValidateRegistration(email, username, password); len(validationErrors) > 0 {
+	if validationErrors := models.ValidateRegistration(email, username, firstName, lastName, gender, password, confirmPassword, age); len(validationErrors) > 0 {
 		sessionID := getSessionID(r)
 		if sessionID != "" {
 			SetValidationErrors(sessionID, validationErrors)
+		} else {
+			Errors = validationErrors
 		}
 		http.Redirect(w, r, "/register", http.StatusSeeOther)
 		return
@@ -71,11 +79,13 @@ func RegisterPOST(w http.ResponseWriter, r *http.Request) {
 
 	if usernameExists || emailExists {
 		w.WriteHeader(http.StatusConflict)
-		if emailExists {
-			renderPage(w, r, "register", "Email already in use")
-		} else {
-			renderPage(w, r, "register", "Username already in use")
+		if usernameExists {
+			Errors = append(Errors, ErrorMessages["username_taken"])
 		}
+		if emailExists {
+			Errors = append(Errors, ErrorMessages["email_registered"])
+		}
+		renderPage(w, r, "register", nil)
 		return
 	}
 
@@ -89,7 +99,7 @@ func RegisterPOST(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Create user
-	_, err = database.CreateUser(email, username, hash)
+	_, err = database.CreateUser(email, username, firstName, lastName, age, gender, hash)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		config.WriteErrorLog("error.log", "failed to create user: "+err.Error())
@@ -135,7 +145,8 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 
 	if err == sql.ErrNoRows {
 		w.WriteHeader(http.StatusUnauthorized)
-		renderPage(w, r, "login", "Invalid username or password")
+		Errors = append(Errors, ErrorMessages["invalid_credentials"])
+		renderPage(w, r, "login", Errors)
 		return
 	}
 
@@ -149,7 +160,8 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 	// Check password using model
 	if !models.CheckPassword(hash, password) {
 		w.WriteHeader(http.StatusUnauthorized)
-		renderPage(w, r, "login", "Invalid username or password")
+		Errors = append(Errors, ErrorMessages["invalid_credentials"])
+		renderPage(w, r, "login", Errors)
 		return
 	}
 
@@ -254,15 +266,29 @@ func AuthStatusHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	username := CurrentUsername(r)
+	sessionID := getSessionID(r)
+	var validationErrors []string
+
+	// Get validation errors if session exists
+	if sessionID != "" {
+		validationErrors = GetValidationErrors(sessionID)
+		// Clear errors after reading (optional)
+		ClearValidationErrors(sessionID)
+	} else {
+		validationErrors = Errors
+		Errors = []string{}
+	}
 
 	if username != "" {
 		json.NewEncoder(w).Encode(map[string]any{
 			"authenticated": true,
 			"username":      username,
+			"errors":        validationErrors,
 		})
 	} else {
 		json.NewEncoder(w).Encode(map[string]any{
 			"authenticated": false,
+			"errors":        validationErrors,
 		})
 	}
 }

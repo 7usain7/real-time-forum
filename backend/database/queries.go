@@ -36,14 +36,17 @@ func GetUserByID(id int) (string, string, string, time.Time, error) {
 	return email, username, passwordHash, createdAt, err
 }
 
-func CreateUser(email, username, passwordHash string) (int, error) {
-	fmt.Println("Creating user:", email, username)
+func CreateUser(email, nickname, firstName, lastName string, age int, gender, passwordHash string) (int, error) {
+	fmt.Printf("Creating user: %s (%s) - %s %s, Age: %d, Gender: %s\n",
+		email, nickname, firstName, lastName, age, gender)
+
 	result, err := DB.Exec(
-		`INSERT INTO users (email, username, password_hash) VALUES (?, ?, ?)`,
-		email, username, passwordHash,
+		`INSERT INTO users (email, username, first_name, last_name, age, gender, password_hash) 
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		email, nickname, firstName, lastName, age, gender, passwordHash,
 	)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("failed to create user: %w", err)
 	}
 
 	id, err := result.LastInsertId()

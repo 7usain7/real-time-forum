@@ -1,12 +1,14 @@
-function initAuth() {
+async function initAuth() {
     const path = window.location.pathname;
+    const authData = await getAuthStatus();
+    const authenticated = authData.authenticated;
     
     if (path === '/login') {
         showPage('login');
     } else if (path === '/register') {
         showPage('register');
     } else if (path === '/') {
-        if (isLoggedIn()) {
+        if (authenticated) {
             showPage('feed');
         } else {
             window.location.href = '/login';

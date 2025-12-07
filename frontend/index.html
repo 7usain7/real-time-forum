@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Real-Time Forum</title>
+    <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+    <link rel="shortcut icon" href="/static/favicon.ico">
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -19,23 +21,57 @@
     <main id="app-content">
         <section id="login-page" class="page" style="display: none;">
             <h2>Login</h2>
-            <form id="login-form" method="POST">
+
+            <div class="error-message" id="login-error"></div>
+
+            <form id="login-form" method="POST" action="/login">
                 <input type="text" name="username" placeholder="Username or Email" required>
                 <input type="password" name="password" placeholder="Password" required>
                 <button type="submit">Login</button>
             </form>
-            <p>Don't have an account? <a href="#" onclick="showPage('register')">Register</a></p>
+            <p>Don't have an account? <a href="/register">Register</a></p>
         </section>
 
         <section id="register-page" class="page" style="display: none;">
             <h2>Register</h2>
+
+            <div class="success-message" id="register-success"></div>
+            <div class="error-message" id="register-error"></div>
+
             <form id="register-form" method="POST">
+                <input type="text" name="nickname" placeholder="Nickname" required minlength="3" maxlength="30">
+                <small>This will be your display name</small>
+                
                 <input type="email" name="email" placeholder="Email" required>
-                <input type="text" name="username" placeholder="Username" required>
-                <input type="password" name="password" placeholder="Password" required>
-                <button type="submit">Register</button>
+                
+                <div class="form-row">
+                    <input type="text" name="first_name" placeholder="First Name" required>
+                    <input type="text" name="last_name" placeholder="Last Name" required>
+                </div>
+                
+                <div class="form-row">
+                    <input type="number" name="age" placeholder="Age" required min="13" max="120">
+                    <select name="gender" required>
+                        <option value="" disabled selected>Gender</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                    </select>
+                </div>
+                
+                <input type="password" name="password" placeholder="Password" required minlength="8">
+                <small>Minimum 8 characters</small>
+                
+                <input type="password" name="confirm_password" placeholder="Confirm Password" required minlength="6">
+                
+                <label class="form-label">
+                    <input type="checkbox" name="terms" required>
+                    I agree to the <a href="/terms" target="_blank">Terms of Service</a>
+                </label>
+                
+                <button type="submit">Create Account</button>
             </form>
-            <p>Already have an account? <a href="#" onclick="showPage('login')">Login</a></p>
+            
+            <p>Already have an account? <a onclick="showPage('login')">Login</a></p>
         </section>
 
         <section id="feed-page" class="page" style="display: none;">

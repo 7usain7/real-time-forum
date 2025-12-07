@@ -47,8 +47,14 @@ func createTables() {
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		email TEXT NOT NULL UNIQUE,
 		username TEXT NOT NULL UNIQUE,
+		first_name TEXT NOT NULL,
+		last_name TEXT NOT NULL,
+		age INTEGER NOT NULL CHECK (age >= 13),
+		gender TEXT NOT NULL,
 		password_hash TEXT NOT NULL,
-		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+		CONSTRAINT age_check CHECK (age >= 13)
 	);
 
 	CREATE TABLE IF NOT EXISTS sessions(

@@ -92,17 +92,30 @@ form {
     gap: 1.25rem;
 }
 
-input {
+input, select {
     padding: 0.875rem;
     border: 2px solid #e1e8ed;
     border-radius: 8px;
     font-size: 1rem;
     transition: border-color 0.3s;
+    width: 100%;
+    font-family: inherit;
 }
 
-input:focus {
+input:focus, select:focus {
     outline: none;
     border-color: #667eea;
+}
+
+.form-row {
+    display: flex;
+    gap: 1rem;
+    width: 100%;
+}
+
+.form-row input, .form-row select {
+    flex: 1;
+    min-width: 0; /* Prevent flex items from overflowing */
 }
 
 button[type="submit"] {
@@ -115,6 +128,8 @@ button[type="submit"] {
     font-weight: 600;
     cursor: pointer;
     transition: transform 0.2s, box-shadow 0.3s;
+    width: 100%;
+    margin-top: 0.5rem;
 }
 
 button[type="submit"]:hover {
@@ -150,6 +165,7 @@ button[type="submit"]:active {
     border-radius: 6px;
     margin-bottom: 1rem;
     display: none;
+    font-size: 0.9rem;
 }
 
 .success-message {
@@ -159,11 +175,61 @@ button[type="submit"]:active {
     border-radius: 6px;
     margin-bottom: 1rem;
     display: none;
+    font-size: 0.9rem;
 }
 
+.form-label {
+    display: block;
+    margin: 10px 0;
+    font-size: 0.95rem;
+    color: #555;
+    cursor: pointer;
+}
+
+.form-label input[type="checkbox"] {
+    width: auto;
+    margin-right: 8px;
+}
+
+.form-label a {
+    color: #667eea;
+    text-decoration: none;
+}
+
+.form-label a:hover {
+    text-decoration: underline;
+}
+
+small {
+    display: block;
+    margin-top: 0.25rem;
+    color: #666;
+    font-size: 0.85rem;
+}
+
+/* Forgot password link in login form */
+.forgot-password {
+    display: block;
+    text-align: right;
+    margin-top: -0.5rem;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+}
+
+.forgot-password a {
+    color: #667eea;
+    text-decoration: none;
+}
+
+.forgot-password a:hover {
+    text-decoration: underline;
+}
+
+/* Feed and Chat pages */
 #feed-page, #chat-page {
     margin-top: 80px;
     max-width: 800px;
+    width: 90%;
 }
 
 #posts-container {
@@ -191,4 +257,69 @@ button[type="submit"]:active {
 .post-content {
     color: #333;
     line-height: 1.6;
+}
+
+/* Chat page specific */
+.chat-container {
+    display: flex;
+    height: 600px;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+
+.users-list {
+    width: 250px;
+    background: #f8f9fa;
+    border-right: 1px solid #e1e8ed;
+    padding: 1rem;
+    overflow-y: auto;
+}
+
+.chat-window {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 1rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 480px) {
+    body {
+        padding: 10px;
+        align-items: flex-start;
+        padding-top: 20px;
+    }
+    
+    .page {
+        padding: 2rem;
+        max-width: 100%;
+    }
+    
+    .page h2 {
+        font-size: 1.5rem;
+    }
+    
+    .form-row {
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+    
+    #feed-page, #chat-page {
+        margin-top: 60px;
+        width: 100%;
+    }
+    
+    .chat-container {
+        flex-direction: column;
+        height: 500px;
+    }
+    
+    .users-list {
+        width: 100%;
+        height: 150px;
+        border-right: none;
+        border-bottom: 1px solid #e1e8ed;
+    }
 }

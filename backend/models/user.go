@@ -26,7 +26,7 @@ type Session struct {
 }
 
 // Validate registration input
-func ValidateRegistration(email, username, password string) []string {
+func ValidateRegistration(email, username, firstName, lastName, gender, password, confirmPassword string, age int) []string {
 	var errors []string
 
 	if strings.TrimSpace(email) == "" {
@@ -41,12 +41,32 @@ func ValidateRegistration(email, username, password string) []string {
 		errors = append(errors, "Username is required")
 	}
 
+	if strings.TrimSpace(username) != "" && len(strings.TrimSpace(username)) < 3 {
+		errors = append(errors, "Username must be at least 3 characters")
+	}
+
+	if strings.TrimSpace(firstName) == "" {
+		errors = append(errors, "First name is required")
+	}
+
+	if strings.TrimSpace(lastName) == "" {
+		errors = append(errors, "Last name is required")
+	}
+
+	if age < 13 {
+		errors = append(errors, "You must be at least 13 years old to register")
+	}
+
 	if strings.TrimSpace(password) == "" {
 		errors = append(errors, "Password is required")
 	}
 
 	if len(strings.TrimSpace(password)) < 8 {
 		errors = append(errors, "Password must be at least 8 characters")
+	}
+
+	if password != confirmPassword {
+		errors = append(errors, "Passwords do not match")
 	}
 
 	return errors
