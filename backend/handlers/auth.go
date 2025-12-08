@@ -269,10 +269,8 @@ func AuthStatusHandler(w http.ResponseWriter, r *http.Request) {
 	sessionID := getSessionID(r)
 	var validationErrors []string
 
-	// Get validation errors if session exists
 	if sessionID != "" {
 		validationErrors = GetValidationErrors(sessionID)
-		// Clear errors after reading (optional)
 		ClearValidationErrors(sessionID)
 	} else {
 		validationErrors = Errors
@@ -291,4 +289,35 @@ func AuthStatusHandler(w http.ResponseWriter, r *http.Request) {
 			"errors":        validationErrors,
 		})
 	}
+}
+
+func ValidRegistrationHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	var requestData struct {
+		Email    string `json:"email"`
+		Username string `json:"username"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
+		http.Error(w, "Invalid request", http.StatusBadRequest)
+		return
+	}
+
+	validationErrors := []string{}
+
+	emailTaken, err := database.IsEmailTaken(requestData.Email)
+	if emailTaken || err != nil {
+		validationErrors = append(validationErrors, "Email is already registered")
+	}
+
+	usernameTaken, err := database.IsUsernameTaken(requestData.Username)
+	if usernameTaken || err != nil {
+		validationErrors = append(validationErrors, "Nickname is already taken")
+	}
+
+	json.NewEncoder(w).Encode(map[string]any{
+		"valid":  len(validationErrors) == 0,
+		"errors": validationErrors,
+	})
 }

@@ -17,6 +17,7 @@ func main() {
 	http.Handle("/assets/", fs)
 
 	http.HandleFunc("/api/auth/status", handlers.AuthStatusHandler)
+	http.HandleFunc("/api/reg/valid", handlers.ValidRegistrationHandler)
 	http.HandleFunc("/", handlers.IndexHandler)
 	http.HandleFunc("/login", handlers.LoginHandler)
 	http.HandleFunc("/register", handlers.RegisterHandler)

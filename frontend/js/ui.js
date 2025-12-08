@@ -15,24 +15,6 @@ function showPage(pageName) {
     }
 }
 
-async function getAuthStatus() {
-    try {
-        const response = await fetch('/api/auth/status', {
-            method: 'GET',
-            credentials: 'include'
-        });
-        
-        if (response.ok) {
-            const data = await response.json();
-            return data; // Returns full object with auth status AND errors
-        }
-        return { authenticated: false, errors: [] };
-    } catch (error) {
-        console.error('Auth check failed:', error);
-        return { authenticated: false, errors: [] };
-    }
-}
-
 async function initUI() {
     const authData = await getAuthStatus();
     console.log('Auth data:', authData);
@@ -41,12 +23,10 @@ async function initUI() {
         showPage('feed');
         document.getElementById('main-header').style.display = 'block';
     } else {
-        // Determine which page to show based on URL
         const path = window.location.pathname;
         if (path === '/register' || path === '/register.html') {
             showPage('register');
             
-            // Show errors in register container
             if (authData.errors && authData.errors.length > 0) {
                 showErrors(authData.errors, 'register');
             }
@@ -89,6 +69,64 @@ function isError(errors) {
         }
     });
     return hasError;
+}
+
+function setupRegisterForm() {
+    const registerForm = document.getElementById('register-form');
+    if (registerForm) {
+        registerForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.textContent;
+            submitBtn.textContent = 'Checking...';
+            submitBtn.disabled = true;
+            
+            try {
+                const formValues = getFormValues('register-form');
+                
+                if (!formValues) return;
+                
+                if (!formValues.termsAccepted) {
+                    showErrors(["You must agree to the Terms of Service"], 'register');
+                    return;
+                }
+                
+                const validationErrors = await validateRegistration(
+                    formValues.email,
+                    formValues.username,
+                    formValues.firstName,
+                    formValues.lastName,
+                    formValues.gender,
+                    formValues.password,
+                    formValues.confirmPassword,
+                    formValues.age
+                );
+                
+                if (validationErrors.length > 0) {
+                    showErrors(validationErrors, 'register');
+                    document.getElementById('register-success').style.display = 'none';
+                } else {
+                    const errorContainer = document.getElementById('register-error');
+                    if (errorContainer) errorContainer.style.display = 'none';
+                    
+                    const successContainer = document.getElementById('register-success');
+                    if (successContainer) {
+                        successContainer.textContent = 'All checks passed! Submitting...';
+                        successContainer.style.display = 'block';
+                    }
+                    
+                    document.getElementById('register-form').submit();
+                }
+            } catch (error) {
+                console.error('Validation error:', error);
+                showErrors(['An error occurred during validation. Please try again.'], 'register');
+            } finally {
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+    }
 }
 
 if (document.readyState === 'loading') {

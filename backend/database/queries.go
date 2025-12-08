@@ -117,4 +117,16 @@ func GetAllCategories() (*sql.Rows, error) {
 	return DB.Query(`SELECT id, name FROM categories ORDER BY name`)
 }
 
+func IsEmailTaken(email string) (bool, error) {
+	var count int
+	err := DB.QueryRow(`SELECT COUNT(*) FROM users WHERE email = ?`, email).Scan(&count)
+	return count > 0, err
+}
+
+func IsUsernameTaken(username string) (bool, error) {
+	var count int
+	err := DB.QueryRow(`SELECT COUNT(*) FROM users WHERE username = ?`, username).Scan(&count)
+	return count > 0, err
+}
+
 // The rest of your queries remain the same...

@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"net/mail"
+	"real-time-forum/backend/database"
 	"strings"
 	"time"
 
@@ -67,6 +68,14 @@ func ValidateRegistration(email, username, firstName, lastName, gender, password
 
 	if password != confirmPassword {
 		errors = append(errors, "Passwords do not match")
+	}
+
+	if usernameTaken, _ := database.IsUsernameTaken(username); usernameTaken {
+		errors = append(errors, "Nickname is already used")
+	}
+
+	if emailTaken, _ := database.IsEmailTaken(email); emailTaken {
+		errors = append(errors, "Email is already used")
 	}
 
 	return errors
