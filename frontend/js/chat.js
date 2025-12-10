@@ -13,7 +13,6 @@ class ChatManager {
     async initialize() {
         if (this.isInitialized) return;
         
-        console.log('Initializing chat manager...');
         this.setupWebSocketHandlers();
         this.initializeEventListeners();
         
@@ -24,19 +23,15 @@ class ChatManager {
         await this.loadConversations();
         
         this.isInitialized = true;
-        console.log('Chat manager initialized');
     }
 
     setupWebSocketHandlers() {
-        console.log('Setting up WebSocket handlers...');
         
         wsClient.on('chat_message', (message) => {
-            console.log('WebSocket: chat_message handler called');
             this.handleIncomingMessage(message);
         });
 
         wsClient.on('message_sent', (message) => {
-            console.log('WebSocket: message_sent handler called');
             this.handleMessageSent(message);
         });
 
@@ -52,12 +47,10 @@ class ChatManager {
             this.updateConnectionStatus(isConnected);
         });
         
-        console.log('WebSocket handlers registered:', wsClient.messageHandlers.size, 'types');
     }
 
     async loadConversations() {
         try {
-            console.log('Loading conversations...');
             const response = await fetch('/api/conversations');
             
             if (!response.ok) {
@@ -65,7 +58,6 @@ class ChatManager {
             }
             
             this.conversations = await response.json();
-            console.log('Loaded conversations:', this.conversations);
             this.renderConversations();
         } catch (error) {
             console.error('Error loading conversations:', error);
@@ -111,11 +103,9 @@ class ChatManager {
             </div>
         `).join('');
         
-        console.log(`Rendered ${this.conversations.length} conversations`);
     }
 
     async openChat(userId, username) {
-        console.log(`Opening chat with user ${userId} (${username})`);
         
         this.currentChatUser = { user_id: userId, username: username };
         this.messages = [];
@@ -232,7 +222,6 @@ class ChatManager {
             container.scrollTop = container.scrollHeight - previousScrollHeight;
         }
         
-        console.log(`Rendered ${this.messages.length} messages`);
     }
 
     sendMessage() {
@@ -246,7 +235,6 @@ class ChatManager {
     }
 
     handleIncomingMessage(message) {
-        console.log('Incoming message:', message);
         
         // If message is from current chat user, add it to messages
         if (this.currentChatUser && message.sender_id === this.currentChatUser.user_id) {
@@ -260,7 +248,6 @@ class ChatManager {
                 is_read: false
             };
             
-            console.log('Adding message to current chat:', newMessage);
             this.messages.push(newMessage);
             this.renderMessages(true);
             
@@ -275,7 +262,6 @@ class ChatManager {
     }
 
     handleMessageSent(message) {
-        console.log('Message sent confirmation:', message);
 
         if (this.currentChatUser && message.sender_id) {
             const newMessage = {
@@ -288,7 +274,6 @@ class ChatManager {
                 is_read: false
             };
             
-            console.log('Adding sent message to current chat:', newMessage);
             this.messages.push(newMessage);
             this.renderMessages(true);
         }
@@ -378,7 +363,6 @@ class ChatManager {
                 statusEl.className = 'connection-status disconnected';
             }
         }
-        console.log('Connection status:', isConnected ? 'Connected' : 'Disconnected');
     }
 
     showError(message) {
@@ -424,7 +408,6 @@ function closeMobileChat() {
 // Initialize chat when the chat page is shown
 window.initializeChatIfNeeded = function() {
     if (!chatManager.isInitialized) {
-        console.log('Chat page opened, initializing...');
         chatManager.initialize();
     }
 };

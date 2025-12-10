@@ -54,7 +54,7 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	log.Printf("User ID from session: %d", userID)
+	// log.Printf("User ID from session: %d", userID)
 
 	w.Header().Set("Sec-WebSocket-Version", "13")
 
@@ -64,7 +64,7 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	log.Printf("WebSocket connection established for user ID: %d", userID)
+	// log.Printf("WebSocket connection established for user ID: %d", userID)
 
 	client := websocket.NewClient(hub, conn, userID)
 	hub.Register <- client

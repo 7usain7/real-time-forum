@@ -46,7 +46,7 @@ func (c *Client) ReadPump() {
 		}
 		c.hub.unregister <- c
 		c.conn.Close()
-		log.Printf("Client %d ReadPump closed", c.UserID)
+		// log.Printf("Client %d ReadPump closed", c.UserID)
 	}()
 
 	c.conn.SetReadDeadline(time.Now().Add(pongWait))
@@ -65,7 +65,7 @@ func (c *Client) ReadPump() {
 			break
 		}
 
-		log.Printf("Received message from user %d: %s", c.UserID, string(message))
+		// log.Printf("Received message from user %d: %s", c.UserID, string(message))
 
 		var msg Message
 		if err := json.Unmarshal(message, &msg); err != nil {
@@ -76,7 +76,7 @@ func (c *Client) ReadPump() {
 		// Set sender ID from the client
 		msg.SenderID = c.UserID
 
-		log.Printf("Parsed message: Type=%s, Receiver=%d, Content=%s", msg.Type, msg.ReceiverID, msg.Content)
+		// log.Printf("Parsed message: Type=%s, Receiver=%d, Content=%s", msg.Type, msg.ReceiverID, msg.Content)
 
 		// Handle the message based on type
 		HandleIncomingMessage(c.hub, &msg)

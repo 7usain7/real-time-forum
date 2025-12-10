@@ -19,11 +19,11 @@ var db *sql.DB
 
 func SetDatabase(database *sql.DB) {
 	db = database
-	log.Println("Database set for websocket package")
+	// log.Println("Database set for websocket package")
 }
 
 func HandleIncomingMessage(hub *Hub, msg *Message) {
-	log.Printf("Handling message type: %s from user %d", msg.Type, msg.SenderID)
+	// log.Printf("Handling message type: %s from user %d", msg.Type, msg.SenderID)
 
 	switch msg.Type {
 	case "chat_message":
@@ -38,7 +38,7 @@ func HandleIncomingMessage(hub *Hub, msg *Message) {
 }
 
 func handleChatMessage(hub *Hub, msg *Message) {
-	log.Printf("Saving chat message from %d to %d: %s", msg.SenderID, msg.ReceiverID, msg.Content)
+	// log.Printf("Saving chat message from %d to %d: %s", msg.SenderID, msg.ReceiverID, msg.Content)
 
 	if db == nil {
 		log.Println("ERROR: Database is nil!")
@@ -62,13 +62,13 @@ func handleChatMessage(hub *Hub, msg *Message) {
 		return
 	}
 
-	log.Printf("Message saved with ID: %d", messageID)
+	// log.Printf("Message saved with ID: %d", messageID)
 
 	msg.Timestamp = time.Now()
 
 	// Get sender username - use nickname column
 	var senderName string
-	err = db.QueryRow("SELECT nickname FROM users WHERE id = ?", msg.SenderID).Scan(&senderName)
+	err = db.QueryRow("SELECT username FROM users WHERE id = ?", msg.SenderID).Scan(&senderName)
 	if err != nil {
 		log.Printf("ERROR getting sender name: %v", err)
 		// Try with username column as fallback
@@ -79,11 +79,11 @@ func handleChatMessage(hub *Hub, msg *Message) {
 		}
 	}
 
-	log.Printf("Sender name: %s (ID: %d)", senderName, msg.SenderID)
+	// log.Printf("Sender name: %s (ID: %d)", senderName, msg.SenderID)
 
 	// Get receiver username too
 	var receiverName string
-	db.QueryRow("SELECT nickname FROM users WHERE id = ?", msg.ReceiverID).Scan(&receiverName)
+	db.QueryRow("SELECT username FROM users WHERE id = ?", msg.ReceiverID).Scan(&receiverName)
 
 	// Send to receiver
 	outMsg := &Message{
@@ -99,7 +99,7 @@ func handleChatMessage(hub *Hub, msg *Message) {
 		},
 	}
 
-	log.Printf("Broadcasting message to receiver %d", msg.ReceiverID)
+	// log.Printf("Broadcasting message to receiver %d", msg.ReceiverID)
 	hub.broadcast <- outMsg
 
 	// Also send confirmation back to sender
@@ -118,12 +118,12 @@ func handleChatMessage(hub *Hub, msg *Message) {
 
 	// Send back to sender
 	confirmMsg.ReceiverID = msg.SenderID
-	log.Printf("Sending confirmation to sender %d", msg.SenderID)
+	// log.Printf("Sending confirmation to sender %d", msg.SenderID)
 	hub.broadcast <- confirmMsg
 }
 
 func handleTypingIndicator(hub *Hub, msg *Message) {
-	log.Printf("User %d is typing to %d", msg.SenderID, msg.ReceiverID)
+	// log.Printf("User %d is typing to %d", msg.SenderID, msg.ReceiverID)
 
 	// Forward typing indicator to receiver
 	typingMsg := &Message{
@@ -138,7 +138,7 @@ func handleTypingIndicator(hub *Hub, msg *Message) {
 }
 
 func handleMarkRead(msg *Message) {
-	log.Printf("Marking messages as read from %d to receiver", msg.SenderID)
+	// log.Printf("Marking messages as read from %d to receiver", msg.SenderID)
 
 	if db == nil {
 		log.Println("ERROR: Database is nil for mark_read!")
@@ -146,7 +146,7 @@ func handleMarkRead(msg *Message) {
 	}
 
 	// Mark messages as read
-	result, err := db.Exec(`
+	_, err := db.Exec(`
 		UPDATE messages 
 		SET is_read = 1
 		WHERE sender_id = ? AND receiver_id = ? AND is_read = 0
@@ -157,6 +157,6 @@ func handleMarkRead(msg *Message) {
 		return
 	}
 
-	rowsAffected, _ := result.RowsAffected()
-	log.Printf("Marked %d messages as read", rowsAffected)
+	// _, _ := result.RowsAffected()
+	// log.Printf("Marked %d messages as read", rowsAffected)
 }

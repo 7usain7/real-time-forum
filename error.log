@@ -1,1 +1,9 @@
 [2025-12-06 03:44:05] ERROR: failed to parse template: open frontend/index.html: no such file or directory
+[2025-12-10 20:09:16] ERROR: Couldn't update read messages || disk I/O error: resource temporarily unavailable
+[2025-12-10 20:11:21] ERROR: Couldn't update read messages || disk I/O error: resource temporarily unavailable
+[2025-12-10 20:11:21] ERROR: Couldn't update read messages || disk I/O error: resource temporarily unavailable
+[2025-12-10 20:11:22] ERROR: Couldn't update read messages || disk I/O error: resource temporarily unavailable
+[2025-12-10 20:13:32] ERROR: Couldn't update read messages || disk I/O error: resource temporarily unavailable
+[2025-12-10 20:13:33] ERROR: Couldn't update read messages || disk I/O error: resource temporarily unavailable
+[2025-12-10 20:13:33] ERROR: Couldn't update read messages || disk I/O error: resource temporarily unavailable
+[2025-12-10 20:13:35] ERROR: Couldn't update read messages || disk I/O error: resource temporarily unavailable
