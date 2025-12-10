@@ -10,6 +10,10 @@ function showPage(pageName) {
     const header = document.getElementById('main-header');
     if (pageName === 'login' || pageName === 'register') {
         header.style.display = 'none';
+    } else if (pageName === 'chat') {
+        if (typeof initializeChatIfNeeded === 'function') {
+            initializeChatIfNeeded();
+        }
     } else {
         header.style.display = 'block';
     }

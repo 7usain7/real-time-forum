@@ -1,0 +1,430 @@
+class ChatManager {
+    constructor() {
+        this.conversations = [];
+        this.currentChatUser = null;
+        this.messages = [];
+        this.messageOffset = 0;
+        this.isLoadingMore = false;
+        this.hasMoreMessages = true;
+        this.typingTimeout = null;
+        this.isInitialized = false;
+    }
+
+    async initialize() {
+        if (this.isInitialized) return;
+        
+        console.log('Initializing chat manager...');
+        this.setupWebSocketHandlers();
+        this.initializeEventListeners();
+        
+        // Connect WebSocket
+        wsClient.connect();
+        
+        // Load conversations
+        await this.loadConversations();
+        
+        this.isInitialized = true;
+        console.log('Chat manager initialized');
+    }
+
+    setupWebSocketHandlers() {
+        console.log('Setting up WebSocket handlers...');
+        
+        wsClient.on('chat_message', (message) => {
+            console.log('WebSocket: chat_message handler called');
+            this.handleIncomingMessage(message);
+        });
+
+        wsClient.on('message_sent', (message) => {
+            console.log('WebSocket: message_sent handler called');
+            this.handleMessageSent(message);
+        });
+
+        wsClient.on('typing', (message) => {
+            this.handleTypingIndicator(message);
+        });
+
+        wsClient.on('user_status', (message) => {
+            this.handleUserStatusChange(message.data);
+        });
+
+        wsClient.on('connection_change', (isConnected) => {
+            this.updateConnectionStatus(isConnected);
+        });
+        
+        console.log('WebSocket handlers registered:', wsClient.messageHandlers.size, 'types');
+    }
+
+    async loadConversations() {
+        try {
+            console.log('Loading conversations...');
+            const response = await fetch('/api/conversations');
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            this.conversations = await response.json();
+            console.log('Loaded conversations:', this.conversations);
+            this.renderConversations();
+        } catch (error) {
+            console.error('Error loading conversations:', error);
+            this.showError('Failed to load conversations');
+        }
+    }
+
+    renderConversations() {
+        const container = document.getElementById('conversations-list');
+        if (!container) {
+            console.error('conversations-list element not found!');
+            return;
+        }
+
+        if (this.conversations.length === 0) {
+            container.innerHTML = `
+                <div class="no-users-message">
+                    <h4>No conversations yet</h4>
+                    <p>Start chatting with other users!</p>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = this.conversations.map(conv => `
+            <div class="user-item ${conv.user_id === this.currentChatUser?.user_id ? 'active' : ''} ${conv.unread_count > 0 ? 'unread' : ''}" 
+                 data-user-id="${conv.user_id}"
+                 onclick="chatManager.openChat(${conv.user_id}, '${this.escapeHtml(conv.username)}')">
+                <div class="user-avatar">
+                    <div class="status-indicator ${conv.is_online ? 'online' : 'offline'}"></div>
+                    <span class="avatar-text">${conv.username.charAt(0).toUpperCase()}</span>
+                </div>
+                <div class="user-info">
+                    <div class="user-info-header">
+                        <span class="user-name">${this.escapeHtml(conv.username)}</span>
+                        <span class="last-message-time">${this.formatTime(conv.last_message_at)}</span>
+                    </div>
+                    <div class="user-preview">
+                        <span class="last-message">${this.escapeHtml(conv.last_message) || 'No messages yet'}</span>
+                        ${conv.unread_count > 0 ? `<span class="unread-badge">${conv.unread_count}</span>` : ''}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+        
+        console.log(`Rendered ${this.conversations.length} conversations`);
+    }
+
+    async openChat(userId, username) {
+        console.log(`Opening chat with user ${userId} (${username})`);
+        
+        this.currentChatUser = { user_id: userId, username: username };
+        this.messages = [];
+        this.messageOffset = 0;
+        this.hasMoreMessages = true;
+
+        // Hide empty state, show active chat
+        const emptyState = document.getElementById('chat-empty-state');
+        const activeContent = document.getElementById('chat-active-content');
+        
+        if (emptyState) emptyState.style.display = 'none';
+        if (activeContent) activeContent.style.display = 'flex';
+
+        // Update chat header
+        const headerName = document.getElementById('chat-header-name');
+        const headerAvatar = document.getElementById('chat-header-avatar');
+        
+        if (headerName) headerName.textContent = username;
+        if (headerAvatar) headerAvatar.textContent = username.charAt(0).toUpperCase();
+
+        // Add mobile active class
+        const chatContainer = document.querySelector('.chat-container');
+        if (chatContainer) chatContainer.classList.add('chat-active');
+
+        // Mark messages as read
+        wsClient.markMessagesAsRead(userId);
+
+        // Load messages
+        await this.loadMessages();
+        
+        // Update conversation list
+        this.renderConversations();
+    }
+
+    async loadMessages(isLoadingMore = false) {
+        if (!this.currentChatUser || this.isLoadingMore || (!this.hasMoreMessages && isLoadingMore)) {
+            return;
+        }
+
+        this.isLoadingMore = true;
+        
+        try {
+            const response = await fetch(
+                `/api/messages?user_id=${this.currentChatUser.user_id}&offset=${this.messageOffset}`
+            );
+            
+            if (!response.ok) throw new Error('Failed to load messages');
+            
+            const newMessages = await response.json();
+            
+            if (newMessages.length < 10) {
+                this.hasMoreMessages = false;
+            }
+
+            if (isLoadingMore) {
+                this.messages = [...newMessages, ...this.messages];
+            } else {
+                this.messages = newMessages;
+            }
+
+            this.messageOffset += newMessages.length;
+            this.renderMessages(!isLoadingMore);
+        } catch (error) {
+            console.error('Error loading messages:', error);
+        } finally {
+            this.isLoadingMore = false;
+        }
+    }
+
+    renderMessages(scrollToBottom = true) {
+        const container = document.getElementById('messages-container');
+        if (!container) {
+            console.error('messages-container element not found!');
+            return;
+        }
+
+        const previousScrollHeight = container.scrollHeight;
+
+        if (this.messages.length === 0) {
+            container.innerHTML = '<div class="no-users-message"><p>No messages yet. Start the conversation!</p></div>';
+            return;
+        }
+
+        // Get current user ID from the first message (we need to know who "we" are)
+        // Messages sent by us have sender_id = current user
+        // We determine this by checking against currentChatUser
+        const currentUserId = this.messages.find(m => m.receiver_id === this.currentChatUser?.user_id)?.sender_id || 
+                             this.messages.find(m => m.sender_id !== this.currentChatUser?.user_id)?.receiver_id;
+
+        container.innerHTML = this.messages.map(msg => {
+            // If the sender is the current chat user, it's a message FROM them (message-other)
+            // If the sender is NOT the current chat user, it's a message FROM us (message-own)
+            const isOwn = msg.sender_id !== this.currentChatUser?.user_id;
+            
+            return `
+                <div class="message ${isOwn ? 'message-own' : 'message-other'}">
+                    <div class="message-content">
+                        <div class="message-bubble">
+                            <div class="message-header">
+                                <span class="message-sender">${this.escapeHtml(msg.sender_name)}</span>
+                            </div>
+                            <div class="message-text">${this.escapeHtml(msg.content)}</div>
+                            <div class="message-time">${this.formatMessageTime(msg.created_at)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        if (scrollToBottom) {
+            container.scrollTop = container.scrollHeight;
+        } else {
+            // Maintain scroll position when loading more messages
+            container.scrollTop = container.scrollHeight - previousScrollHeight;
+        }
+        
+        console.log(`Rendered ${this.messages.length} messages`);
+    }
+
+    sendMessage() {
+        const input = document.getElementById('message-input');
+        const content = input.value.trim();
+
+        if (!content || !this.currentChatUser) return;
+
+        wsClient.sendMessage(this.currentChatUser.user_id, content);
+        input.value = '';
+    }
+
+    handleIncomingMessage(message) {
+        console.log('Incoming message:', message);
+        
+        // If message is from current chat user, add it to messages
+        if (this.currentChatUser && message.sender_id === this.currentChatUser.user_id) {
+            const newMessage = {
+                id: message.data.id,
+                sender_id: message.sender_id,
+                sender_name: message.data.sender_name,
+                receiver_id: message.receiver_id,
+                content: message.content,
+                created_at: message.timestamp,
+                is_read: false
+            };
+            
+            console.log('Adding message to current chat:', newMessage);
+            this.messages.push(newMessage);
+            this.renderMessages(true);
+            
+            // Mark as read
+            wsClient.markMessagesAsRead(message.sender_id);
+            const indicator = document.getElementById('typing-indicator');
+            indicator.style.display = "none";
+        }
+
+        // Update conversations list
+        this.loadConversations();
+    }
+
+    handleMessageSent(message) {
+        console.log('Message sent confirmation:', message);
+
+        if (this.currentChatUser && message.sender_id) {
+            const newMessage = {
+                id: message.data.id,
+                sender_id: message.sender_id,
+                sender_name: message.data.sender_name,
+                receiver_id: message.receiver_id,
+                content: message.content,
+                created_at: message.timestamp,
+                is_read: false
+            };
+            
+            console.log('Adding sent message to current chat:', newMessage);
+            this.messages.push(newMessage);
+            this.renderMessages(true);
+        }
+
+        // Update conversations list
+        this.loadConversations();
+    }
+
+    handleTypingIndicator(message) {
+        if (this.currentChatUser && message.sender_id === this.currentChatUser.user_id) {
+            this.showTypingIndicator();
+        }
+    }
+
+    showTypingIndicator() {
+        const indicator = document.getElementById('typing-indicator');
+        if (indicator) {
+            indicator.style.display = 'block';
+            clearTimeout(this.typingTimeout);
+            this.typingTimeout = setTimeout(() => {
+                indicator.style.display = 'none';
+            }, 10000);
+        }
+    }
+
+    handleUserStatusChange(data) {
+        // Update conversation list
+        const conv = this.conversations.find(c => c.user_id === data.user_id);
+        if (conv) {
+            conv.is_online = data.is_online;
+            this.renderConversations();
+        }
+    }
+
+    initializeEventListeners() {
+        // Message input
+        const input = document.getElementById('message-input');
+        if (input) {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    this.sendMessage();
+                }
+            });
+
+            // Typing indicator with debounce
+            let typingTimer;
+            input.addEventListener('input', () => {
+                clearTimeout(typingTimer);
+                typingTimer = setTimeout(() => {
+                    if (this.currentChatUser && input.value.trim()) {
+                        wsClient.sendTypingIndicator(this.currentChatUser.user_id);
+                    }
+                }, 500);
+            });
+        }
+
+        // Send button
+        const sendBtn = document.getElementById('send-button');
+        if (sendBtn) {
+            sendBtn.addEventListener('click', () => this.sendMessage());
+        }
+
+        // Scroll to load more messages with throttle
+        const messagesContainer = document.getElementById('messages-container');
+        if (messagesContainer) {
+            let scrollTimer;
+            messagesContainer.addEventListener('scroll', () => {
+                clearTimeout(scrollTimer);
+                scrollTimer = setTimeout(() => {
+                    if (messagesContainer.scrollTop < 100 && this.hasMoreMessages) {
+                        this.loadMessages(true);
+                    }
+                }, 200);
+            });
+        }
+    }
+
+    updateConnectionStatus(isConnected) {
+        const statusEl = document.getElementById('connection-status');
+        if (statusEl) {
+            if (isConnected) {
+                statusEl.textContent = 'Connected';
+                statusEl.className = 'connection-status connected';
+            } else {
+                statusEl.textContent = 'Disconnected';
+                statusEl.className = 'connection-status disconnected';
+            }
+        }
+        console.log('Connection status:', isConnected ? 'Connected' : 'Disconnected');
+    }
+
+    showError(message) {
+        console.error('Chat error:', message);
+        // You can add UI error display here
+    }
+
+    formatTime(timestamp) {
+        const date = new Date(timestamp);
+        const now = new Date();
+        const diff = now - date;
+
+        if (diff < 60000) return 'Just now';
+        if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+        if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+        
+        return date.toLocaleDateString();
+    }
+
+    formatMessageTime(timestamp) {
+        const date = new Date(timestamp);
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+}
+
+// Initialize chat manager
+const chatManager = new ChatManager();
+
+// Helper function for mobile back button
+function closeMobileChat() {
+    const chatContainer = document.querySelector('.chat-container');
+    if (chatContainer) {
+        chatContainer.classList.remove('chat-active');
+    }
+}
+
+// Initialize chat when the chat page is shown
+window.initializeChatIfNeeded = function() {
+    if (!chatManager.isInitialized) {
+        console.log('Chat page opened, initializing...');
+        chatManager.initialize();
+    }
+};
