@@ -122,9 +122,23 @@ class ChatManager {
         // Update chat header
         const headerName = document.getElementById('chat-header-name');
         const headerAvatar = document.getElementById('chat-header-avatar');
+        const headerStatus = document.getElementById('chat-header-status');
         
         if (headerName) headerName.textContent = username;
         if (headerAvatar) headerAvatar.textContent = username.charAt(0).toUpperCase();
+        if (headerStatus) {
+        const user = this.conversations.find(conv => conv.user_id === userId);
+        
+        if (user) {
+            if (!user.is_online) {
+                headerStatus.classList.add('offline');
+                headerStatus.textContent = "Offline";
+            } else {
+                headerStatus.classList.remove('offline');
+                headerStatus.textContent = "Online";
+            }
+        }
+    }
 
         // Add mobile active class
         const chatContainer = document.querySelector('.chat-container');
