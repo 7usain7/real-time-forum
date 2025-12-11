@@ -228,6 +228,7 @@ class ChatManager {
                 </div>
             `;
         }).join('');
+        //                             <div class="seen">${msg.is_read}</div> for next time
 
         if (scrollToBottom) {
             container.scrollTop = container.scrollHeight;
@@ -401,7 +402,11 @@ class ChatManager {
         if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
         if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
         
-        return date.toLocaleDateString();
+        let formattedDate = date.toLocaleDateString();
+        if (formattedDate === "01/01/1970") {
+            return "";
+        }
+        return formattedDate;
     }
 
     formatMessageTime(timestamp) {

@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"real-time-forum/backend/config"
 	"real-time-forum/backend/database"
@@ -11,12 +12,12 @@ import (
 )
 
 type Conversation struct {
-	UserID        int       `json:"user_id"`
-	Username      string    `json:"username"`
-	LastMessage   string    `json:"last_message"`
-	LastMessageAt time.Time `json:"last_message_at"`
-	UnreadCount   int       `json:"unread_count"`
-	IsOnline      bool      `json:"is_online"`
+	UserID        int    `json:"user_id"`
+	Username      string `json:"username"`
+	LastMessage   string `json:"last_message"`
+	LastMessageAt string `json:"last_message_at"`
+	UnreadCount   int    `json:"unread_count"`
+	IsOnline      bool   `json:"is_online"`
 }
 
 type MessageWithUser struct {
@@ -44,10 +45,11 @@ func GetConversations(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	query := `
-		SELECT id, username 
-		FROM users 
-		WHERE id != ? 
-		ORDER BY username ASC
+		SELECT u.id, u.username, COALESCE(MAX(m.created_at), '1970-01-01 00:00:00') AS LastMessageAt, 
+		COALESCE((SELECT m2.content  FROM messages m2  WHERE (m2.sender_id = u.id OR m2.receiver_id = u.id)
+		ORDER BY m2.created_at DESC LIMIT 1), '') AS LastMessage FROM users u 
+		LEFT JOIN messages m ON (m.sender_id = u.id OR m.receiver_id = u.id) 
+		WHERE u.id != ? GROUP BY u.id ORDER BY LastMessageAt DESC, u.username ASC;
 	`
 
 	rows, err := db.Query(query, userID)
@@ -63,11 +65,12 @@ func GetConversations(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		err := rows.Scan(
 			&conv.UserID,
 			&conv.Username,
-			// &conv.LastMessage,
-			// &conv.LastMessageAt,
-			// &conv.UnreadCount,
+			&conv.LastMessageAt,
+			&conv.LastMessage,
+			// &conv.UnreadCount, || For future to add
 		)
 		if err != nil {
+			fmt.Println(err.Error())
 			continue
 		}
 
