@@ -276,6 +276,12 @@ class ChatManager {
     }
 
     handleMessageSent(message) {
+        if (message.content.length > 8192) {
+            const maxLength = document.getElementById("max-length");
+            maxLength.textContent = "Maximum message length reached";
+            maxLength.style.display = "flex"
+            return;
+        }
 
         if (this.currentChatUser && message.sender_id) {
             const newMessage = {
@@ -364,6 +370,8 @@ class ChatManager {
                 }, 200);
             });
         }
+
+        this.characterCount();
     }
 
     updateConnectionStatus(isConnected) {
@@ -405,6 +413,37 @@ class ChatManager {
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    }
+
+    characterCount(){
+        const textarea = document.getElementById('message-input');
+        const counter = document.getElementById('current-char-count');
+        const send = document.getElementById("send-button");
+        textarea.addEventListener('input', () => {
+            counter.textContent = textarea.value.length;
+            if (textarea.value.length > 8192) {
+                counter.style.color = "red";
+                send.disabled = true;
+            } else if (textarea.value.length > 7000) {
+            counter.style.color = "#ff9800";
+            } else {
+                counter.style.color = "black";
+                send.disabled = false;
+            }
+        });
+
+        textarea.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey && (textarea.value.length > 8192 || textarea.value.trim().length === 0)) {
+                e.preventDefault();
+            } else if (e.key === 'Enter' && !e.shiftKey && (textarea.value.length <= 8192)) {
+                counter.textContent = 0;
+            }
+        });
+
+        send.addEventListener('click', () => {
+            counter.textContent = 0;
+            textarea.value = '';
+        });
     }
 }
 

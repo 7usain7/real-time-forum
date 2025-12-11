@@ -136,16 +136,24 @@
 
 
                         <div class="message-input-container">
-                            <div class="message-input-wrapper">
-                                <textarea 
-                                    id="message-input" 
-                                    class="message-input" 
-                                    placeholder="Type a message..."
-                                    rows="1"></textarea>
+                            <div class="max-length" id="max-length"></div>
+                            <div class="input-row">
+                                <div class="message-input-wrapper">
+                                    <textarea 
+                                        id="message-input" 
+                                        class="message-input" 
+                                        placeholder="Type a message..."
+                                        rows="1"></textarea>
+                                </div>
+                                <button id="send-button" class="send-button">
+                                    <span>Send</span>
+                                </button>
                             </div>
-                            <button id="send-button" class="send-button">
-                                <span>Send</span>
-                            </button>
+                        </div>
+                        <div id="character-counter" class="character-counter">
+                            <span id="current-char-count">0</span>
+                            <span>/</span>
+                            <span id="max-char-count">8192</span>
                         </div>
                     </div>
                 </div>

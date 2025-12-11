@@ -32,5 +32,5 @@ func main() {
 	http.HandleFunc("/ws", handlers.HandleWebSocketMain)
 
 	log.Println("Listening on :8080 http://localhost:8080")
-	log.Fatal(http.ListenAndServe(":8088", nil))
+	log.Fatal(http.ListenAndServe(":8080", nil))
 }

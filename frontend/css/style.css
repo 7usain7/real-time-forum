@@ -686,13 +686,16 @@ small {
 
 .message-content {
     max-width: 70%;
-    position: relative;
+    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
 }
 
 .message-bubble {
     background: #ffffff;
     border-radius: 18px;
-    padding: 12px 18px; /* Increased padding */
+    padding: 12px 18px;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
     position: relative;
 }
@@ -789,11 +792,29 @@ small {
 
 .message-input-container {
     display: flex;
+    flex-direction: column;
     padding: 20px 28px;
     border-top: 1px solid #e0e0e0;
     background: #ffffff;
-    align-items: flex-end;
     gap: 16px;
+}
+
+.max-length {
+    color: whitesmoke;
+    background-color: rgb(255, 95, 95);
+    padding: 10px;
+    border-radius: 5px;
+    width: fit-content;
+    text-align: center;
+    box-sizing: border-box;
+    display: none;
+}
+
+.input-row {
+    display: flex;
+    width: 100%;
+    gap: 12px;
+    align-items: flex-end;
 }
 
 .message-input-wrapper {
@@ -809,11 +830,12 @@ small {
     font-size: 15px;
     font-family: inherit;
     resize: none;
-    min-height: 50px;
+    min-height: 70px;
     max-height: 150px;
     outline: none;
     transition: border-color 0.2s ease;
     line-height: 1.5;
+    box-sizing: border-box;
 }
 
 .message-input:focus {
@@ -840,6 +862,7 @@ small {
     align-items: center;
     gap: 6px;
     min-height: 50px;
+    height: fit-content;
 }
 
 .send-button:hover {
@@ -858,6 +881,27 @@ small {
     cursor: not-allowed;
     transform: none;
     box-shadow: none;
+}
+
+.character-counter {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    color: #666;
+    font-family: inherit;
+    margin-top: 4px;
+    margin-left: auto;
+    margin-right: 8px;
+}
+
+#current-char-count {
+    font-weight: 500;
+    color: #333;
+}
+
+#max-char-count {
+    color: #999;
 }
 
 /* ==========================================
