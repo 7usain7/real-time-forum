@@ -18,7 +18,7 @@ document.body.innerHTML = `
                 <input type="password" name="password" placeholder="Password" required>
                 <button type="submit">Login</button>
             </form>
-            <p>Don't have an account? <a href="#" onclick="showPage('register')">Register</a></p>
+            <p>Don't have an account? <a href="/register">Register</a></p>
         </section>
 
 
@@ -59,7 +59,7 @@ document.body.innerHTML = `
                 <button type="submit">Create Account</button>
             </form>
             
-            <p>Already have an account? <a href="#" onclick="showPage('login')">Login</a></p>
+            <p>Already have an account? <a href="/login">Login</a></p>
         </section>
 
 
