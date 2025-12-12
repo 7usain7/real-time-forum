@@ -1,7 +1,7 @@
 function showPage(pageName) {
     const pages = document.querySelectorAll('.page');
     pages.forEach(page => page.style.display = 'none');
-    
+
     const targetPage = document.getElementById(`${pageName}-page`);
     if (targetPage) {
         targetPage.style.display = 'block';
@@ -16,9 +16,13 @@ function showPage(pageName) {
 }
 
 async function initUI() {
+    setupLoginForm();
+    setupRegisterForm();
+
+    // Check authentication and show page
     const authData = await getAuthStatus();
     console.log('Auth data:', authData);
-    
+
     if (authData.authenticated) {
         showPage('feed');
         document.getElementById('main-header').style.display = 'block';
@@ -26,13 +30,13 @@ async function initUI() {
         const path = window.location.pathname;
         if (path === '/register' || path === '/register.html') {
             showPage('register');
-            
+
             if (authData.errors && authData.errors.length > 0) {
                 showErrors(authData.errors, 'register');
             }
         } else {
             showPage('login');
-            
+
             // Show errors in login container
             if (authData.errors && authData.errors.length > 0) {
                 showErrors(authData.errors, 'login');
@@ -41,23 +45,79 @@ async function initUI() {
     }
 }
 
+function setupLoginForm() {
+    const loginForm = document.getElementById('login-form');
+    if (!loginForm) return;
+
+    loginForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const originalText = submitBtn.textContent;
+        submitBtn.textContent = 'Logging in...';
+        submitBtn.disabled = true;
+
+        // Clear any previous errors
+        const errorContainer = document.getElementById('login-error');
+        if (errorContainer) {
+            errorContainer.innerHTML = '';
+            errorContainer.style.display = 'none';
+        }
+
+        try {
+            const formData = new FormData(this);
+            const loginData = {
+                username: formData.get('username'),
+                password: formData.get('password')
+            };
+
+            const response = await fetch('/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+                body: JSON.stringify(loginData)
+            });
+
+            if (response.ok) {
+                showPage('feed');
+                document.getElementById('main-header').style.display = 'block';
+            } else {
+                const data = await response.json();
+                if (data.errors && data.errors.length > 0) {
+                    showErrors(data.errors, 'login');
+                } else {
+                    showErrors(['Invalid username or password'], 'login');
+                }
+            }
+        } catch (error) {
+            console.error('Login error:', error);
+            showErrors(['An error occurred during login. Please try again.'], 'login');
+        } finally {
+            submitBtn.textContent = originalText;
+            submitBtn.disabled = false;
+        }
+    });
+}
+
 function showErrors(errors, formType) {
     if (!isError(errors)) return;
-    
+
     const containerId = formType === 'login' ? 'login-error' : 'register-error';
     const errorContainer = document.getElementById(containerId);
-    
+
     if (!errorContainer) return;
-    
+
     errorContainer.innerHTML = '';
-    
+
     errors.forEach(error => {
         if (error.trim() === '') return;
         const errorElem = document.createElement('div');
         errorElem.textContent = error;
         errorContainer.appendChild(errorElem);
     });
-    
+
     errorContainer.style.display = 'block';
 }
 
@@ -74,24 +134,24 @@ function isError(errors) {
 function setupRegisterForm() {
     const registerForm = document.getElementById('register-form');
     if (registerForm) {
-        registerForm.addEventListener('submit', async function(e) {
+        registerForm.addEventListener('submit', async function (e) {
             e.preventDefault();
-            
+
             const submitBtn = this.querySelector('button[type="submit"]');
             const originalText = submitBtn.textContent;
             submitBtn.textContent = 'Checking...';
             submitBtn.disabled = true;
-            
+
             try {
                 const formValues = getFormValues('register-form');
-                
+
                 if (!formValues) return;
-                
+
                 if (!formValues.termsAccepted) {
                     showErrors(["You must agree to the Terms of Service"], 'register');
                     return;
                 }
-                
+
                 const validationErrors = await validateRegistration(
                     formValues.email,
                     formValues.username,
@@ -102,20 +162,20 @@ function setupRegisterForm() {
                     formValues.confirmPassword,
                     formValues.age
                 );
-                
+
                 if (validationErrors.length > 0) {
                     showErrors(validationErrors, 'register');
                     document.getElementById('register-success').style.display = 'none';
                 } else {
                     const errorContainer = document.getElementById('register-error');
                     if (errorContainer) errorContainer.style.display = 'none';
-                    
+
                     const successContainer = document.getElementById('register-success');
                     if (successContainer) {
                         successContainer.textContent = 'All checks passed! Submitting...';
                         successContainer.style.display = 'block';
                     }
-                    
+
                     document.getElementById('register-form').submit();
                 }
             } catch (error) {

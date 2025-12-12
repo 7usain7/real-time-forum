@@ -111,23 +111,56 @@ func RegisterPOST(w http.ResponseWriter, r *http.Request) {
 }
 
 func LoginPOST(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		config.WriteErrorLog("error.log", "failed to parse form: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
-		return
-	}
+	// Check if request is JSON (from SPA)
+	isJSON := strings.Contains(r.Header.Get("Content-Type"), "application/json")
 
-	identifier := strings.TrimSpace(r.FormValue("username")) // Your form uses "username" field
-	password := r.FormValue("password")
+	var identifier, password string
+
+	if isJSON {
+		var requestData struct {
+			Username string `json:"username"`
+			Password string `json:"password"`
+		}
+
+		if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]any{
+				"errors": []string{"Invalid request format"},
+			})
+			return
+		}
+
+		identifier = strings.TrimSpace(requestData.Username)
+		password = requestData.Password
+	} else {
+		// Handle form submission
+		if err := r.ParseForm(); err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			config.WriteErrorLog("error.log", "failed to parse form: "+err.Error())
+			renderPage(w, r, "error", config.InternalServerError)
+			return
+		}
+
+		identifier = strings.TrimSpace(r.FormValue("username"))
+		password = r.FormValue("password")
+	}
 
 	// Use model validation
 	if validationErrors := models.ValidateLogin(identifier, password); len(validationErrors) > 0 {
-		sessionID := getSessionID(r)
-		if sessionID != "" {
-			SetValidationErrors(sessionID, validationErrors)
+		if isJSON {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]any{
+				"errors": validationErrors,
+			})
+		} else {
+			sessionID := getSessionID(r)
+			if sessionID != "" {
+				SetValidationErrors(sessionID, validationErrors)
+			}
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
 		}
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
 
@@ -144,33 +177,65 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err == sql.ErrNoRows {
-		w.WriteHeader(http.StatusUnauthorized)
-		Errors = append(Errors, ErrorMessages["invalid_credentials"])
-		renderPage(w, r, "login", Errors)
+		if isJSON {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnauthorized)
+			json.NewEncoder(w).Encode(map[string]any{
+				"errors": []string{ErrorMessages["invalid_credentials"]},
+			})
+		} else {
+			w.WriteHeader(http.StatusUnauthorized)
+			Errors = append(Errors, ErrorMessages["invalid_credentials"])
+			renderPage(w, r, "login", Errors)
+		}
 		return
 	}
 
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		config.WriteErrorLog("error.log", "database error during login: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
+		if isJSON {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]any{
+				"errors": []string{"Database error"},
+			})
+		} else {
+			w.WriteHeader(http.StatusInternalServerError)
+			config.WriteErrorLog("error.log", "database error during login: "+err.Error())
+			renderPage(w, r, "error", config.InternalServerError)
+		}
 		return
 	}
 
 	// Check password using model
 	if !models.CheckPassword(hash, password) {
-		w.WriteHeader(http.StatusUnauthorized)
-		Errors = append(Errors, ErrorMessages["invalid_credentials"])
-		renderPage(w, r, "login", Errors)
+		if isJSON {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnauthorized)
+			json.NewEncoder(w).Encode(map[string]any{
+				"errors": []string{ErrorMessages["invalid_credentials"]},
+			})
+		} else {
+			w.WriteHeader(http.StatusUnauthorized)
+			Errors = append(Errors, ErrorMessages["invalid_credentials"])
+			renderPage(w, r, "login", Errors)
+		}
 		return
 	}
 
 	// Generate session ID using model
 	sessionid, err := models.GenerateSessionID()
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		config.WriteErrorLog("error.log", "failed to generate session ID: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
+		if isJSON {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]any{
+				"errors": []string{"Failed to create session"},
+			})
+		} else {
+			w.WriteHeader(http.StatusInternalServerError)
+			config.WriteErrorLog("error.log", "failed to generate session ID: "+err.Error())
+			renderPage(w, r, "error", config.InternalServerError)
+		}
 		return
 	}
 
@@ -179,9 +244,17 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 	// Create session
 	err = database.CreateSession(sessionid, userID, expires.UTC())
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		config.WriteErrorLog("error.log", "failed to create session: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
+		if isJSON {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]any{
+				"errors": []string{"Failed to create session"},
+			})
+		} else {
+			w.WriteHeader(http.StatusInternalServerError)
+			config.WriteErrorLog("error.log", "failed to create session: "+err.Error())
+			renderPage(w, r, "error", config.InternalServerError)
+		}
 		return
 	}
 
@@ -208,7 +281,16 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 		Expires:  expires,
 	})
 
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	if isJSON {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(map[string]any{
+			"success":  true,
+			"username": username,
+		})
+	} else {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	}
 }
 
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {

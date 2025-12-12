@@ -57,7 +57,7 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleCreatePost handles POST requests for creating posts
-func handleCreatePost(w http.ResponseWriter, r *http.Request) {
+func HandleCreatePost(w http.ResponseWriter, r *http.Request) {
 	username := CurrentUsername(r)
 	if username == "" {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)

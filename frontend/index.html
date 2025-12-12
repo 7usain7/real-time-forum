@@ -1,95 +1,153 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Real-Time Forum</title>
-    <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
-    <link rel="shortcut icon" href="/static/favicon.ico">
-    <link rel="stylesheet" href="/css/style.css">
-</head>
-<body>
-    <header id="main-header" style="display: none;">
-        <nav>
-            <a href="#" onclick="showPage('feed')">Home</a>
-            <a href="#" onclick="showPage('chat')">Messages</a>
-            <a href="#" onclick="showPage('profile')">Profile</a>
-            <button onclick="logout()">Logout</button>
-        </nav>
+    <link rel="icon" href="/static/favicon.ico" type="image/x-icon" />
+    <link rel="shortcut icon" href="/static/favicon.ico" />
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <header id="main-header" style="display: none">
+      <nav>
+        <a href="#" onclick="showPage('feed')">Home</a>
+        <a href="#" onclick="showPage('create-post')">New Post</a>
+        <a href="#" onclick="showPage('chat')">Messages</a>
+        <a href="#" onclick="showPage('profile')">Profile</a>
+        <button onclick="logout()">Logout</button>
+      </nav>
     </header>
 
     <main id="app-content">
-        <section id="login-page" class="page" style="display: none;">
-            <h2>Login</h2>
+      <section id="login-page" class="page" style="display: none">
+        <h2>Login</h2>
 
-            <div class="error-message" id="login-error"></div>
+        <div class="error-message" id="login-error"></div>
 
-            <form id="login-form" method="POST" action="/login">
-                <input type="text" name="username" placeholder="Username or Email" required>
-                <input type="password" name="password" placeholder="Password" required>
-                <button type="submit">Login</button>
-            </form>
-            <p>Don't have an account? <a href="/register">Register</a></p>
-        </section>
+        <form id="login-form">
+          <input
+            type="text"
+            name="username"
+            placeholder="Username or Email"
+            required
+          />
+          <input
+            type="password"
+            name="password"
+            placeholder="Password"
+            required
+          />
+          <button type="submit">Login</button>
+        </form>
+        <p>Don't have an account? <a href="#" onclick="showPage('register')">Register</a></p>
+      </section>
 
-        <section id="register-page" class="page" style="display: none;">
-            <h2>Register</h2>
+      <section id="register-page" class="page" style="display: none">
+        <h2>Register</h2>
 
-            <div class="success-message" id="register-success"></div>
-            <div class="error-message" id="register-error"></div>
+        <div class="success-message" id="register-success"></div>
+        <div class="error-message" id="register-error"></div>
 
-            <form id="register-form" method="POST" autocomplete="off">
-                <input type="text" name="nickname" placeholder="Nickname" required minlength="3" maxlength="30">
-                <small>This will be your display name</small>
-                
-                <input type="email" name="email" placeholder="Email" required>
-                
-                <div class="form-row">
-                    <input type="text" name="first_name" placeholder="First Name" required>
-                    <input type="text" name="last_name" placeholder="Last Name" required>
-                </div>
-                
-                <div class="form-row">
-                    <input type="number" name="age" placeholder="Age" required min="13" max="120">
-                    <select name="gender" required>
-                        <option value="" disabled selected>Gender</option>
-                        <option value="male">Male</option>
-                        <option value="female">Female</option>
-                    </select>
-                </div>
-                
-                <input type="password" name="password" placeholder="Password" required minlength="8">
-                <small>Minimum 8 characters</small>
-                
-                <input type="password" name="confirm_password" placeholder="Confirm Password" required minlength="6">
-                
-                <label class="form-label">
-                    <input type="checkbox" name="terms" required>
-                    I agree to the <a href="/terms" target="_blank">Terms of Service</a>
-                </label>
-                
-                <button type="submit">Create Account</button>
-            </form>
-            
-            <p>Already have an account? <a onclick="showPage('login')">Login</a></p>
-        </section>
+        <form id="register-form" method="POST" autocomplete="off">
+          <input
+            type="text"
+            name="nickname"
+            placeholder="Nickname"
+            required
+            minlength="3"
+            maxlength="30"
+          />
+          <small>This will be your display name</small>
 
-        <section id="feed-page" class="page" style="display: none;">
-            <h2>Forum Feed</h2>
-            <div id="posts-container">
-            </div>
-            <div id="new-post-form">
-            </div>
-        </section>
+          <input type="email" name="email" placeholder="Email" required />
 
-        <section id="chat-page" class="page" style="display: none;">
-            <div class="chat-container">
-                <div class="users-list">
-                </div>
-                <div class="chat-window">
-                </div>
-            </div>
-        </section>
+          <div class="form-row">
+            <input
+              type="text"
+              name="first_name"
+              placeholder="First Name"
+              required
+            />
+            <input
+              type="text"
+              name="last_name"
+              placeholder="Last Name"
+              required
+            />
+          </div>
+
+          <div class="form-row">
+            <input
+              type="number"
+              name="age"
+              placeholder="Age"
+              required
+              min="13"
+              max="120"
+            />
+            <select name="gender" required>
+              <option value="" disabled selected>Gender</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </div>
+
+          <input
+            type="password"
+            name="password"
+            placeholder="Password"
+            required
+            minlength="8"
+          />
+          <small>Minimum 8 characters</small>
+
+          <input
+            type="password"
+            name="confirm_password"
+            placeholder="Confirm Password"
+            required
+            minlength="6"
+          />
+
+          <label class="form-label">
+            <input type="checkbox" name="terms" required />
+            I agree to the <a href="/terms" target="_blank">Terms of Service</a>
+          </label>
+
+          <button type="submit">Create Account</button>
+        </form>
+
+        <p>Already have an account? <a onclick="showPage('login')">Login</a></p>
+      </section>
+
+      <section id="feed-page" class="page" style="display: none">
+        <h2>Forum Feed</h2>
+        <div id="posts-container"></div>
+        <div id="new-post-form"></div>
+      </section>
+
+      <section id="chat-page" class="page" style="display: none">
+        <div class="chat-container">
+          <div class="users-list"></div>
+          <div class="chat-window"></div>
+        </div>
+      </section>
+
+      <section id="create-post-page" class="page" style="display: none">
+        <h2>Create New Post</h2>
+        <div class="error-message" id="post-error"></div>
+        <form action="" id="create-post-form">
+          <input type="text" name="title" placeholder="Titile" required />
+          <textarea
+            type="text"
+            name="content"
+            placeholder="Content"
+            required
+          ></textarea>
+          <button type="submit">Post</button>
+        </form>
+      </section>
     </main>
 
     <script src="/js/ui.js"></script>
@@ -98,5 +156,5 @@
     <script src="/js/chat.js"></script>
     <script src="/js/websocket.js"></script>
     <script src="/js/app.js"></script>
-</body>
+  </body>
 </html>
