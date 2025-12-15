@@ -277,11 +277,13 @@ class ChatManager {
     }
 
     handleMessageSent(message) {
+        const maxLength = document.getElementById("max-length");
         if (message.content.length > 8192) {
-            const maxLength = document.getElementById("max-length");
             maxLength.textContent = "Maximum message length reached";
             maxLength.style.display = "flex"
             return;
+        } else {
+            maxLength.style.display = "none";
         }
 
         if (this.currentChatUser && message.sender_id) {
@@ -403,7 +405,7 @@ class ChatManager {
         if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
         
         let formattedDate = date.toLocaleDateString();
-        if (formattedDate === "01/01/1970") {
+        if (formattedDate === "01/01/1970" || formattedDate === "1/1/1970") {
             return "";
         }
         return formattedDate;
@@ -430,7 +432,8 @@ class ChatManager {
                 counter.style.color = "red";
                 send.disabled = true;
             } else if (textarea.value.length > 7000) {
-            counter.style.color = "#ff9800";
+                counter.style.color = "#ff9800";
+                send.disabled = false;
             } else {
                 counter.style.color = "black";
                 send.disabled = false;

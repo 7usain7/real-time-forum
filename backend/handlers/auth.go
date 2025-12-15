@@ -191,15 +191,6 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 
 	// Set cookies
 	http.SetCookie(w, &http.Cookie{
-		Name:     "session_user",
-		Value:    username,
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   false,
-		SameSite: http.SameSiteLaxMode,
-	})
-
-	http.SetCookie(w, &http.Cookie{
 		Name:     "session_id",
 		Value:    sessionid,
 		Path:     "/",
