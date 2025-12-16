@@ -394,3 +394,47 @@ func ValidRegistrationHandler(w http.ResponseWriter, r *http.Request) {
 		"errors": validationErrors,
 	})
 }
+
+func GetUserProfileHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	// Get user from session
+	sessionID := getSessionID(r)
+	if sessionID == "" {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]any{
+			"error": "Not authenticated",
+		})
+		return
+	}
+
+	userID, _, expires, err := database.GetSession(sessionID)
+	if err != nil {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]any{
+			"error": "Invalid session",
+		})
+		return
+	}
+
+	if models.IsSessionExpired(expires) {
+		database.DeleteSession(sessionID)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]any{
+			"error": "Session expired",
+		})
+		return
+	}
+
+	// Get user profile
+	profile, err := database.GetUserProfileByID(userID)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]any{
+			"error": "Failed to fetch profile",
+		})
+		return
+	}
+
+	json.NewEncoder(w).Encode(profile)
+}

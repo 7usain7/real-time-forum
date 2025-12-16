@@ -36,6 +36,34 @@ func GetUserByID(id int) (string, string, string, time.Time, error) {
 	return email, username, passwordHash, createdAt, err
 }
 
+// Get user profile information
+func GetUserProfileByID(id int) (map[string]interface{}, error) {
+	var email, username, firstName, lastName, gender string
+	var age int
+	var createdAt time.Time
+
+	err := DB.QueryRow(`
+		SELECT email, username, first_name, last_name, age, gender, created_at
+		FROM users WHERE id = ?`, id).Scan(
+		&email, &username, &firstName, &lastName, &age, &gender, &createdAt)
+
+	if err != nil {
+		return nil, err
+	}
+
+	profile := map[string]interface{}{
+		"email":      email,
+		"username":   username,
+		"first_name": firstName,
+		"last_name":  lastName,
+		"age":        age,
+		"gender":     gender,
+		"created_at": createdAt,
+	}
+
+	return profile, nil
+}
+
 func CreateUser(email, nickname, firstName, lastName string, age int, gender, passwordHash string) (int, error) {
 	fmt.Printf("Creating user: %s (%s) - %s %s, Age: %d, Gender: %s\n",
 		email, nickname, firstName, lastName, age, gender)

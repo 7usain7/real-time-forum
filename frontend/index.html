@@ -285,10 +285,12 @@
           </div>
           <div class="comment-footer">
             <button class="upvote-btn" data-target-type="comment">
-              <span>👍</span> <span class="upvote-count">0</span>
+              <span><img src="static/like.png" alt="" /></span>
+              <span class="upvote-count">0</span>
             </button>
             <button class="downvote-btn" data-target-type="comment">
-              <span>👎</span> <span class="downvote-count">0</span>
+              <span><img src="static/dislike.png" alt="" /></span>
+              <span class="downvote-count">0</span>
             </button>
           </div>
         </div>
@@ -401,7 +403,43 @@
 
       <section id="profile-page" class="page" style="display: none">
         <h2>Profile</h2>
-        <div id="profile-content"></div>
+        <div class="profile-container">
+          <div class="profile-header">
+            <div class="profile-avatar" id="profile-avatar">U</div>
+          </div>
+
+          <div class="profile-details">
+            <div class="profile-section">
+              <h3>Personal Information</h3>
+              <div class="profile-info-grid">
+                <div class="profile-info-item">
+                  <span class="profile-label">Username</span>
+                  <span class="profile-value" id="profile-username"></span>
+                </div>
+                <div class="profile-info-item">
+                  <span class="profile-label">Full Name</span>
+                  <span class="profile-value" id="profile-fullname"></span>
+                </div>
+                <div class="profile-info-item">
+                  <span class="profile-label">Email</span>
+                  <span class="profile-value" id="profile-email"></span>
+                </div>
+                <div class="profile-info-item">
+                  <span class="profile-label">Age</span>
+                  <span class="profile-value" id="profile-age"></span>
+                </div>
+                <div class="profile-info-item">
+                  <span class="profile-label">Gender</span>
+                  <span class="profile-value" id="profile-gender"></span>
+                </div>
+                <div class="profile-info-item">
+                  <span class="profile-label">Member Since</span>
+                  <span class="profile-value" id="profile-created"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
 
@@ -413,6 +451,7 @@
     <script src="/js/auth.js"></script>
     <script src="/js/post.js"></script>
     <script src="/js/sidebar.js"></script>
+    <script src="/js/profile.js"></script>
     <script src="/js/app.js"></script>
   </body>
 </html>

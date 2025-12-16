@@ -21,6 +21,7 @@ func main() {
 
 	http.HandleFunc("/api/auth/status", handlers.AuthStatusHandler)
 	http.HandleFunc("/api/reg/valid", handlers.ValidRegistrationHandler)
+	http.HandleFunc("/api/profile", handlers.GetUserProfileHandler)
 	http.HandleFunc("/api/posts", handlers.GetPostsHandler)
 	http.HandleFunc("/api/posts/create", handlers.CreatedPostsHandler)
 	http.HandleFunc("/api/categories", handlers.GetCategoriesHandler)

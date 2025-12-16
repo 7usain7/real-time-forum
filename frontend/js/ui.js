@@ -22,6 +22,10 @@ function showPage(pageName, skipHistory = false) {
         loadPosts();
     }
 
+    if (pageName === 'profile' && typeof loadUserProfile === 'function') {
+        loadUserProfile();
+    }
+
     // Update URL without page reload
     if (!skipHistory) {
         const url = pageName === 'feed' ? '/home' : `/${pageName}`;
