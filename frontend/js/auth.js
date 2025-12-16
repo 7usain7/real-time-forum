@@ -2,7 +2,7 @@ async function initAuth() {
     const path = window.location.pathname;
     const authData = await getAuthStatus();
     const authenticated = authData.authenticated;
-    
+
     if (path === '/login') {
         if (authenticated) {
             window.location.href = '/';
@@ -31,7 +31,7 @@ async function getAuthStatus() {
             method: 'GET',
             credentials: 'include'
         });
-        
+
         if (response.ok) {
             const data = await response.json();
             return data;
@@ -46,7 +46,7 @@ async function getAuthStatus() {
 function getFormValues(formId) {
     const form = document.getElementById(formId);
     if (!form) return null;
-    
+
     return {
         email: form.querySelector('input[name="email"]')?.value || '',
         username: form.querySelector('input[name="nickname"]')?.value || '',
@@ -69,14 +69,14 @@ async function checkAvailability(email, username) {
             },
             body: JSON.stringify({ email, username })
         });
-        
+
         if (!response.ok) {
             throw new Error('Network response was not ok');
         }
-        
+
         const data = await response.json();
         return data.errors || [];
-        
+
     } catch (error) {
         console.error('Error checking availability:', error);
         return [];
@@ -85,43 +85,43 @@ async function checkAvailability(email, username) {
 
 async function validateRegistration(email, username, firstName, lastName, gender, password, confirmPassword, age) {
     const errors = [];
-    
+
     // Email validation
     if (!email || email.trim() === "") {
         errors.push("Email is required");
     } else if (!isValidEmail(email)) {
         errors.push("Invalid email format");
     }
-    
+
     // Username validation
     if (!username || username.trim() === "") {
         errors.push("Username is required");
     } else if (username.trim().length < 3) {
         errors.push("Username must be at least 3 characters");
     }
-    
+
     // First name validation
     if (!firstName || firstName.trim() === "") {
         errors.push("First name is required");
     }
-    
+
     // Last name validation
     if (!lastName || lastName.trim() === "") {
         errors.push("Last name is required");
     }
-    
+
     // Age validation
     if (age < 13) {
         errors.push("You must be at least 13 years old to register");
     }
-    
+
     // Password validation
     if (!password || password.trim() === "") {
         errors.push("Password is required");
     } else if (password.length < 8) {
         errors.push("Password must be at least 8 characters");
     }
-    
+
     // Password confirmation
     if (password !== confirmPassword) {
         errors.push("Passwords do not match");
@@ -138,11 +138,6 @@ function isValidEmail(email) {
     return emailRegex.test(email);
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initAuth);
-} else {
-    initAuth();
-}
 
 function logout() {
     const form = document.createElement('form');

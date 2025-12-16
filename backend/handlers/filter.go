@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"net/http"
-	"real-time-forum/backend/config"
 	"real-time-forum/backend/models"
 )
 
@@ -109,32 +108,32 @@ func prepareIndexData(posts []models.Post, categories []models.Category, filter,
 	}
 }
 
-func CreatedPostsHandler(w http.ResponseWriter, r *http.Request) {
-	username := models.GetUsernameFromSession(r)
-	if username == "" {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
-		return
-	}
+// func CreatedPostsHandler(w http.ResponseWriter, r *http.Request) {
+// 	username := models.GetUsernameFromSession(r)
+// 	if username == "" {
+// 		http.Redirect(w, r, "/login", http.StatusSeeOther)
+// 		return
+// 	}
 
-	posts, err := models.FetchPostsWithComments("created_by", username)
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		config.WriteErrorLog("error.log", "Failed to fetch posts based on created by: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
-		return
-	}
+// 	posts, err := models.FetchPostsWithComments("created_by", username)
+// 	if err != nil {
+// 		w.WriteHeader(http.StatusInternalServerError)
+// 		config.WriteErrorLog("error.log", "Failed to fetch posts based on created by: "+err.Error())
+// 		renderPage(w, r, "error", config.InternalServerError)
+// 		return
+// 	}
 
-	categories, err := models.FetchAllCategories()
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		config.WriteErrorLog("error.log", "Failed to fetch categories: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
-		return
-	}
+// 	categories, err := models.FetchAllCategories()
+// 	if err != nil {
+// 		w.WriteHeader(http.StatusInternalServerError)
+// 		config.WriteErrorLog("error.log", "Failed to fetch categories: "+err.Error())
+// 		renderPage(w, r, "error", config.InternalServerError)
+// 		return
+// 	}
 
-	data := prepareIndexData(posts, categories, "", "", nil, "created")
-	renderPage(w, r, "index", data)
-}
+// 	data := prepareIndexData(posts, categories, "", "", nil, "created")
+// 	renderPage(w, r, "index", data)
+// }
 
 func errorString(err string) string {
 	switch err {
