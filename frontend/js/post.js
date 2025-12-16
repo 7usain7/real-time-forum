@@ -1,3 +1,5 @@
+let allCategories = [];
+
 function setupPostModal() {
     const modal = document.getElementById('create-post-modal');
     const newPostBtn = document.getElementById('new-post-btn');
@@ -5,7 +7,7 @@ function setupPostModal() {
 
     if (!modal || !newPostBtn || !closeBtn) return;
 
-    newPostBtn.addEventListener('click', function () {
+    newPostBtn.addEventListener('click', async function () {
         modal.style.display = 'block';
         document.getElementById('create-post-form').reset();
         const errorContainer = document.getElementById('post-error');
@@ -16,6 +18,7 @@ function setupPostModal() {
         // Clear Validation errors
         const titleError = document.getElementById('title-error');
         const contentError = document.getElementById('content-error');
+        const categoriesError = document.getElementById('categories-error');
         const titleInput = document.querySelector('[name="title"]');
         const contentInput = document.querySelector('[name="content"]');
         if (titleError) {
@@ -26,8 +29,14 @@ function setupPostModal() {
             contentError.textContent = '';
             contentError.classList.remove('show');
         }
+        if (categoriesError) {
+            categoriesError.textContent = '';
+            categoriesError.classList.remove('show');
+        }
         if (titleInput) titleInput.classList.remove('error');
         if (contentInput) contentInput.classList.remove('error');
+
+        await loadCategories();
     });
 
     closeBtn.addEventListener('click', function () {
@@ -38,6 +47,48 @@ function setupPostModal() {
         if (e.target === modal) {
             modal.style.display = 'none';
         }
+    });
+}
+
+async function loadCategories() {
+    try {
+        const response = await fetch('/api/categories', {
+            method: 'GET',
+            credentials: 'include'
+        });
+
+        if (response.ok) {
+            allCategories = await response.json();
+            displayCategories(allCategories);
+        }
+    } catch (error) {
+        console.error('Error loading categories:', error);
+    }
+}
+
+function displayCategories(categories) {
+    const container = document.getElementById('categories-container');
+    if (!container) return;
+
+    container.innerHTML = '';
+
+    categories.forEach(category => {
+        const checkboxItem = document.createElement('div');
+        checkboxItem.className = 'category-checkbox-item';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.id = `category-${category.id}`;
+        checkbox.name = 'categories';
+        checkbox.value = category.id;
+
+        const label = document.createElement('label');
+        label.htmlFor = `category-${category.id}`;
+        label.textContent = category.name;
+
+        checkboxItem.appendChild(checkbox);
+        checkboxItem.appendChild(label);
+        container.appendChild(checkboxItem);
     });
 }
 
@@ -98,9 +149,28 @@ async function setupCreatePostForm() {
         submitBtn.textContent = 'Posting...';
         submitBtn.disabled = true;
 
+        // Get selected categories
+        const selectedCategories = Array.from(
+            document.querySelectorAll('input[name="categories"]:checked')
+        ).map(checkbox => parseInt(checkbox.value));
+
+        const categoriesError = document.getElementById('categories-error');
+
+        if (selectedCategories.length === 0) {
+            categoriesError.textContent = 'Please select at least one category';
+            categoriesError.classList.add('show');
+            submitBtn.textContent = originalText;
+            submitBtn.disabled = false;
+            return;
+        } else {
+            categoriesError.textContent = '';
+            categoriesError.classList.remove('show');
+        }
+
         const formData = {
             title: titleInput.value,
-            content: contentInput.value
+            content: contentInput.value,
+            categories: selectedCategories
         };
 
         try {
@@ -118,6 +188,8 @@ async function setupCreatePostForm() {
                 titleError.classList.remove('show');
                 contentError.textContent = '';
                 contentError.classList.remove('show');
+                categoriesError.textContent = '';
+                categoriesError.classList.remove('show');
                 titleInput.classList.remove('error');
                 contentInput.classList.remove('error');
                 await loadPosts();
@@ -178,6 +250,17 @@ function displayPosts(posts) {
         postCard.querySelector('.post-date').textContent = formatDate(post.created_at);
         postCard.querySelector('.post-title').textContent = post.title;
         postCard.querySelector('.post-content').textContent = post.content;
+
+        // Display categories
+        const categoriesContainer = postCard.querySelector('.post-categories');
+        if (categoriesContainer && post.categories && post.categories.length > 0) {
+            post.categories.forEach(category => {
+                const categoryTag = document.createElement('span');
+                categoryTag.className = 'category-tag';
+                categoryTag.textContent = category.name;
+                categoriesContainer.appendChild(categoryTag);
+            });
+        }
 
         // Set data attributes
         const upvoteBtn = postCard.querySelector('.upvote-btn');

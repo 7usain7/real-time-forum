@@ -121,6 +121,13 @@ func createTables() {
 	if _, err := DB.Exec(schema); err != nil {
 		log.Fatal("Failed to create tables:", err)
 	}
+
+	// Insert default categories
+	DB.Exec("INSERT OR IGNORE INTO categories(name) VALUES ('Technology')")
+	DB.Exec("INSERT OR IGNORE INTO categories(name) VALUES ('Gaming')")
+	DB.Exec("INSERT OR IGNORE INTO categories(name) VALUES ('Sports')")
+	DB.Exec("INSERT OR IGNORE INTO categories(name) VALUES ('Movies')")
+	DB.Exec("INSERT OR IGNORE INTO categories(name) VALUES ('Travel')")
 }
 
 func ensureBodyColumns() {

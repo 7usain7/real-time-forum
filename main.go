@@ -23,6 +23,7 @@ func main() {
 	http.HandleFunc("/api/reg/valid", handlers.ValidRegistrationHandler)
 	http.HandleFunc("/api/posts", handlers.GetPostsHandler)
 	http.HandleFunc("/api/posts/create", handlers.CreatedPostsHandler)
+	http.HandleFunc("/api/categories", handlers.GetCategoriesHandler)
 	http.HandleFunc("/api/vote", handlers.VoteHandler)
 	http.HandleFunc("/api/votes", handlers.GetVotesHandler)
 	http.HandleFunc("/api/comments", handlers.GetCommentsHandler)

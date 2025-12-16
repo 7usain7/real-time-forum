@@ -174,23 +174,65 @@ func GetPostsHandler(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	defer rows.Close()
+
+	type Category struct {
+		ID   int    `json:"id"`
+		Name string `json:"name"`
+	}
 
 	type Post struct {
-		ID        int       `json:"id"`
-		Title     string    `json:"title"`
-		Content   string    `json:"content"`
-		Author    string    `json:"author"`
-		CreatedAt time.Time `json:"created_at"`
+		ID         int        `json:"id"`
+		Title      string     `json:"title"`
+		Content    string     `json:"content"`
+		Author     string     `json:"author"`
+		CreatedAt  time.Time  `json:"created_at"`
+		Categories []Category `json:"categories"`
 	}
 
 	var posts []Post
+	var postIDs []int
+
+	// First, collect all posts and their IDs
 	for rows.Next() {
 		var post Post
 		if err := rows.Scan(&post.ID, &post.Title, &post.Content, &post.CreatedAt, &post.Author); err != nil {
 			continue
 		}
+		post.Categories = []Category{}
 		posts = append(posts, post)
+		postIDs = append(postIDs, post.ID)
+	}
+	rows.Close()
+
+	// Now fetch all categories for all posts
+	if len(postIDs) > 0 {
+		catRows, err := database.DB.Query(`
+			SELECT pc.post_id, c.id, c.name
+			FROM categories c
+			JOIN post_categories pc ON c.id = pc.category_id
+			WHERE pc.post_id IN (` + generatePlaceholders(len(postIDs)) + `)
+			ORDER BY pc.post_id, c.name
+		`, toInterfaceSlice(postIDs)...)
+
+		if err == nil {
+			// Create a map of post_id -> categories
+			categoryMap := make(map[int][]Category)
+			for catRows.Next() {
+				var postID int
+				var cat Category
+				if err := catRows.Scan(&postID, &cat.ID, &cat.Name); err == nil {
+					categoryMap[postID] = append(categoryMap[postID], cat)
+				}
+			}
+			catRows.Close()
+
+			// Assign categories to posts
+			for i := range posts {
+				if cats, ok := categoryMap[posts[i].ID]; ok {
+					posts[i].Categories = cats
+				}
+			}
+		}
 	}
 
 	if posts == nil {
@@ -198,6 +240,27 @@ func GetPostsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(posts)
+}
+
+// Helper function to generate SQL placeholders
+func generatePlaceholders(n int) string {
+	if n == 0 {
+		return ""
+	}
+	placeholders := "?"
+	for i := 1; i < n; i++ {
+		placeholders += ",?"
+	}
+	return placeholders
+}
+
+// Helper function to convert []int to []interface{}
+func toInterfaceSlice(ids []int) []interface{} {
+	result := make([]interface{}, len(ids))
+	for i, id := range ids {
+		result[i] = id
+	}
+	return result
 }
 
 // create new posts in JSON
@@ -216,8 +279,9 @@ func CreatedPostsHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Parse JSON request
 	var requestData struct {
-		Title   string `json:"title"`
-		Content string `json:"content"`
+		Title      string `json:"title"`
+		Content    string `json:"content"`
+		Categories []int  `json:"categories"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
@@ -246,6 +310,10 @@ func CreatedPostsHandler(w http.ResponseWriter, r *http.Request) {
 		validationErrors = append(validationErrors, "Content is too long (max 512 characters)")
 	}
 
+	if len(requestData.Categories) == 0 {
+		validationErrors = append(validationErrors, "At least one category is required")
+	}
+
 	if len(validationErrors) > 0 {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]any{
@@ -265,7 +333,7 @@ func CreatedPostsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Create post
-	_, err = database.DB.Exec(
+	res, err := database.DB.Exec(
 		`INSERT INTO posts(user_id, title, body) VALUES (?, ?, ?)`,
 		uid, title, content,
 	)
@@ -277,9 +345,78 @@ func CreatedPostsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Get the post ID
+	postID, err := res.LastInsertId()
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]any{
+			"errors": []string{"Failed to get post ID"},
+		})
+		return
+	}
+
+	// Link categories to post
+	for _, categoryID := range requestData.Categories {
+		_, err = database.DB.Exec(
+			"INSERT OR IGNORE INTO post_categories(post_id, category_id) VALUES (?, ?)",
+			postID, categoryID,
+		)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]any{
+				"errors": []string{"Failed to link categories"},
+			})
+			return
+		}
+	}
+
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]any{
 		"success": true,
 		"message": "Post created successfully",
 	})
+}
+
+func GetCategoriesHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	// Check authentication
+	username := CurrentUsername(r)
+	if username == "" {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]any{
+			"errors": []string{"Unauthorized"},
+		})
+		return
+	}
+
+	rows, err := database.DB.Query("SELECT id, name FROM categories ORDER BY name")
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]any{
+			"errors": []string{"Failed to fetch categories"},
+		})
+		return
+	}
+	defer rows.Close()
+
+	type Category struct {
+		ID   int    `json:"id"`
+		Name string `json:"name"`
+	}
+
+	var categories []Category
+	for rows.Next() {
+		var cat Category
+		if err := rows.Scan(&cat.ID, &cat.Name); err != nil {
+			continue
+		}
+		categories = append(categories, cat)
+	}
+
+	if categories == nil {
+		categories = []Category{}
+	}
+
+	json.NewEncoder(w).Encode(categories)
 }
