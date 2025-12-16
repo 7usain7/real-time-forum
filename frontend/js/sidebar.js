@@ -47,6 +47,9 @@ function initializeSidebar() {
     if (categoryFilter) {
         categoryFilter.addEventListener('change', (e) => {
             selectedCategoryId = e.target.value ? parseInt(e.target.value) : null;
+            const categoryName = e.target.options[e.target.selectedIndex].text;
+            const url = categoryName === 'All Categories' ? '/home' : `/r/${categoryName}`;
+            window.history.pushState({ page: categoryName }, '', url);
             filterAndSortPosts();
         });
     }
@@ -89,7 +92,7 @@ async function loadCategoriesIntoSidebar() {
     }
 }
 
-async function filterAndSortPosts() {
+async function filterAndSortPosts(categoryID = null) {
     const postsContainer = document.getElementById('posts-container');
     if (!postsContainer) return;
 
@@ -103,9 +106,9 @@ async function filterAndSortPosts() {
             let posts = await response.json();
 
             // Filter by category if selected
-            if (selectedCategoryId) {
+            if (selectedCategoryId || categoryID) {
                 posts = posts.filter(post => {
-                    return post.categories && post.categories.some(cat => cat.id === selectedCategoryId);
+                    return post.categories && post.categories.some(cat => cat.id === selectedCategoryId || cat.id === categoryID);
                 });
             }
 
@@ -122,6 +125,23 @@ async function filterAndSortPosts() {
     } catch (error) {
         console.error('Error filtering posts:', error);
     }
+}
+
+async function getCategories() {
+    const response = await fetch('/api/categories', {
+        method: 'GET',
+        credentials: 'include'
+    });
+    let categoryNames = [];
+    if (response.ok) {
+        const categories = await response.json();
+        categories.forEach(category => {
+            if (category && category.name) {
+                categoryNames.push(category.name.toLowerCase());
+            }
+        });
+    }
+    return categoryNames;
 }
 
 // Initialize sidebar when DOM is loaded

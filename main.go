@@ -33,6 +33,7 @@ func main() {
 	http.HandleFunc("/login", handlers.LoginHandler)
 	http.HandleFunc("/register", handlers.RegisterHandler)
 	http.HandleFunc("/logout", handlers.LogoutHandler)
+	http.HandleFunc("/r/", handlers.SubForumHandler)
 
 	// Websockets/Private messages
 	http.HandleFunc("/api/conversations", handlers.GetConversationsMain)

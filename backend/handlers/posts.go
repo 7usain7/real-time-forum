@@ -46,6 +46,64 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	renderPage(w, r, "error", config.NotFound)
 }
 
+func SubForumHandler(w http.ResponseWriter, r *http.Request) {
+	path := r.URL.Path
+	if r.Method == http.MethodPost {
+		category := strings.TrimSpace(r.FormValue("category"))
+		if category != "" {
+			http.Redirect(w, r, "/r/"+category, http.StatusSeeOther)
+			return
+		}
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+
+	if path == "/r/" || path == "/r" {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+
+	// Expecting path like /r/{subforum}
+	parts := strings.Split(path, "/")
+	if len(parts) < 3 || parts[1] != "r" || parts[2] == "" {
+		w.WriteHeader(http.StatusNotFound)
+		renderPage(w, r, "error", config.NotFound)
+		return
+	}
+
+	subforum := parts[2]
+
+	renderPage(w, r, subforum, nil)
+}
+
+// func containsCategory(category string) bool {
+// 	rows, err := database.DB.Query(`SELECT name FROM categories`)
+// 	if err != nil {
+// 		log.Fatal(err)
+// 	}
+// 	defer rows.Close()
+
+// 	var categories []string
+// 	for rows.Next() {
+// 		var name string
+// 		if err := rows.Scan(&name); err != nil {
+// 			log.Fatal(err)
+// 		}
+// 		categories = append(categories, name)
+// 	}
+
+// 	if err := rows.Err(); err != nil {
+// 		log.Fatal(err)
+// 	}
+
+// 	for _, c := range categories {
+// 		if strings.EqualFold(c, category) {
+// 			return true
+// 		}
+// 	}
+// 	return false
+// }
+
 // handleCreatePost handles POST requests for creating posts
 func HandleCreatePost(w http.ResponseWriter, r *http.Request) {
 	username := CurrentUsername(r)
@@ -210,7 +268,7 @@ func GetPostsHandler(w http.ResponseWriter, r *http.Request) {
 			SELECT pc.post_id, c.id, c.name
 			FROM categories c
 			JOIN post_categories pc ON c.id = pc.category_id
-			WHERE pc.post_id IN (` + generatePlaceholders(len(postIDs)) + `)
+			WHERE pc.post_id IN (`+generatePlaceholders(len(postIDs))+`)
 			ORDER BY pc.post_id, c.name
 		`, toInterfaceSlice(postIDs)...)
 
@@ -390,7 +448,7 @@ func GetCategoriesHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := database.DB.Query("SELECT id, name FROM categories ORDER BY name")
+	rows, err := database.DB.Query("SELECT id, name FROM categories ORDER BY id")
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]any{

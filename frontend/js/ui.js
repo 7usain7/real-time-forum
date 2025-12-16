@@ -1,3 +1,4 @@
+let categories;
 function showPage(pageName, skipHistory = false) {
     const pages = document.querySelectorAll('.page');
     pages.forEach(page => page.style.display = 'none');
@@ -42,6 +43,9 @@ window.addEventListener('popstate', function (event) {
 });
 
 function getPageFromPath(path) {
+    for (const category of categories) {
+        if (path === `/r/${category}`) return 'feed';
+    }
     if (path === '/' || path === '/home') return 'feed';
     if (path === '/login') return 'login';
     if (path === '/register') return 'register';
@@ -54,6 +58,7 @@ function getPageFromPath(path) {
 async function initUI() {
     setupLoginForm();
     setupRegisterForm();
+    categories = await getCategories();
 
     // Check authentication and show page
     const authData = await getAuthStatus();
