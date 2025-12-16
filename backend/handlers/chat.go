@@ -45,14 +45,22 @@ func GetConversations(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	query := `
-		SELECT u.id, u.username, COALESCE(MAX(m.created_at), '1970-01-01 00:00:00') AS LastMessageAt, 
-		COALESCE((SELECT m2.content  FROM messages m2  WHERE (m2.sender_id = u.id OR m2.receiver_id = u.id)
-		ORDER BY m2.created_at DESC LIMIT 1), '') AS LastMessage FROM users u 
-		LEFT JOIN messages m ON (m.sender_id = u.id OR m.receiver_id = u.id) 
-		WHERE u.id != ? GROUP BY u.id ORDER BY LastMessageAt DESC, u.username ASC;
+SELECT 
+    u.id, u.username,
+    COALESCE(MAX(m.created_at), '1970-01-01 00:00:00') AS LastMessageAt,
+    COALESCE((SELECT m2.content FROM messages m2 WHERE (m2.sender_id = u.id AND m2.receiver_id = ?) 
+    OR (m2.sender_id = ? AND m2.receiver_id = u.id)
+    ORDER BY m2.created_at DESC LIMIT 1), '') AS LastMessage
+	FROM users u
+	LEFT JOIN messages m ON (
+    (m.sender_id = u.id AND m.receiver_id = ?) OR
+    (m.sender_id = ? AND m.receiver_id = u.id))
+	WHERE u.id != ?
+	GROUP BY u.id
+	ORDER BY LastMessageAt DESC, u.username ASC;
 	`
 
-	rows, err := db.Query(query, userID)
+	rows, err := db.Query(query, userID, userID, userID, userID, userID)
 	if err != nil {
 		http.Error(w, "Failed to fetch conversations: "+err.Error(), http.StatusInternalServerError)
 		return
