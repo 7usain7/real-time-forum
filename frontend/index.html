@@ -89,7 +89,6 @@
               placeholder="Age"
               required
               min="13"
-              max="120"
             />
             <select name="gender" required>
               <option value="" disabled selected>Gender</option>
@@ -127,31 +126,21 @@
       </section>
 
       <section id="feed-page" class="page" style="display: none">
-        <div
-          style="
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-          "
-        >
-          <h2>Forum Feed</h2>
-          <button
-            id="new-post-btn"
-            style="
-              font-size: 24px;
-              width: 50px;
-              height: 50px;
-              border-radius: 50%;
-              cursor: pointer;
-            "
-          >
-            +
-          </button>
+        <h2>Forum Feed</h2>
+
+        <!-- Create Post Prompt -->
+        <div class="create-post-prompt" id="new-post-btn">
+          <div class="prompt-content">
+            <span class="user-icon">👤</span>
+            <span class="prompt-text">What's on your mind?</span>
+          </div>
+          <button class="create-post-btn">Create Post</button>
         </div>
+
         <div id="posts-container"></div>
       </section>
 
-      <!-- Create Post Popup -->
+      <!-- Create Post Modal -->
       <div id="create-post-modal" style="display: none">
         <div class="modal-content">
           <button id="close-modal-btn">&times;</button>
@@ -160,25 +149,97 @@
           <div class="error-message" id="post-error"></div>
 
           <form id="create-post-form">
-            <input
-              type="text"
-              name="title"
-              placeholder="Title"
-              required
-              class="form-input"
-            />
+            <div>
+              <input
+                type="text"
+                name="title"
+                placeholder="Title"
+                required
+                class="form-input"
+              />
+              <div class="validation-error" id="title-error"></div>
+            </div>
 
-            <textarea
-              name="content"
-              placeholder="Content"
-              required
-              class="form-textarea"
-            ></textarea>
+            <div>
+              <textarea
+                name="content"
+                placeholder="Content"
+                required
+                class="form-textarea"
+              ></textarea>
+              <div class="validation-error" id="content-error"></div>
+            </div>
 
             <button type="submit" class="submit-btn">Post</button>
           </form>
         </div>
       </div>
+
+      <!-- Comments Modal -->
+      <div id="comments-modal" class="modal-overlay" style="display: none">
+        <div class="modal-content">
+          <button class="close-modal-btn" id="close-comments-btn">
+            &times;
+          </button>
+          <h2>Comments</h2>
+          <div class="comments-list" id="comments-list"></div>
+          <div class="add-comment-section">
+            <textarea
+              id="comment-input"
+              placeholder="Write a comment..."
+              rows="3"
+            ></textarea>
+            <div class="validation-error" id="comment-error"></div>
+            <button id="submit-comment-btn">Post Comment</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Post Template -->
+      <template id="post-card-template">
+        <div class="post-card">
+          <div class="post-header">
+            <span class="post-author"></span>
+            <span class="post-date"></span>
+          </div>
+          <div class="post-body">
+            <h3 class="post-title"></h3>
+            <p class="post-content"></p>
+          </div>
+          <div class="post-footer">
+            <button class="upvote-btn" data-target-type="post">
+              <span>👍</span> <span class="upvote-count">0</span>
+            </button>
+            <button class="downvote-btn" data-target-type="post">
+              <span>👎</span> <span class="downvote-count">0</span>
+            </button>
+            <button class="comment-btn">
+              <span>💬</span> <span class="comment-count">0</span>
+            </button>
+          </div>
+        </div>
+      </template>
+
+      <!-- Comment Template -->
+      <template id="comment-item-template">
+        <div class="comment-item">
+          <div class="comment-header">
+            <span class="comment-author"></span>
+            <span class="comment-date"></span>
+          </div>
+          <div class="comment-body">
+            <p></p>
+          </div>
+          <div class="comment-footer">
+            <button class="upvote-btn" data-target-type="comment">
+              <span>👍</span> <span class="upvote-count">0</span>
+            </button>
+            <button class="downvote-btn" data-target-type="comment">
+              <span>👎</span> <span class="downvote-count">0</span>
+            </button>
+          </div>
+        </div>
+      </template>
 
       <section id="chat-page" class="page" style="display: none">
         <div class="chat-container">
