@@ -12,7 +12,6 @@
     <header id="main-header" style="display: none">
       <nav>
         <a href="#" onclick="showPage('feed')">Home</a>
-        <a href="#" onclick="showPage('create-post')">New Post</a>
         <a href="#" onclick="showPage('chat')">Messages</a>
         <a href="#" onclick="showPage('profile')">Profile</a>
         <button onclick="logout()">Logout</button>
@@ -23,7 +22,10 @@
       <section id="login-page" class="page" style="display: none">
         <h2>Login</h2>
 
-        <div class="error-message" id="login-error"></div>
+        <div class="error-message" id="login-error">
+          <h2>Page Not found!</h2>
+          <a href="#" onclick="showPage('error')"></a>
+        </div>
 
         <form id="login-form">
           <input
@@ -40,7 +42,10 @@
           />
           <button type="submit">Login</button>
         </form>
-        <p>Don't have an account? <a href="#" onclick="showPage('register')">Register</a></p>
+        <p>
+          Don't have an account?
+          <a href="#" onclick="showPage('register')">Register</a>
+        </p>
       </section>
 
       <section id="register-page" class="page" style="display: none">
@@ -122,10 +127,58 @@
       </section>
 
       <section id="feed-page" class="page" style="display: none">
-        <h2>Forum Feed</h2>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <h2>Forum Feed</h2>
+          <button
+            id="new-post-btn"
+            style="
+              font-size: 24px;
+              width: 50px;
+              height: 50px;
+              border-radius: 50%;
+              cursor: pointer;
+            "
+          >
+            +
+          </button>
+        </div>
         <div id="posts-container"></div>
-        <div id="new-post-form"></div>
       </section>
+
+      <!-- Create Post Popup -->
+      <div id="create-post-modal" style="display: none">
+        <div class="modal-content">
+          <button id="close-modal-btn">&times;</button>
+
+          <h2>Create New Post</h2>
+          <div class="error-message" id="post-error"></div>
+
+          <form id="create-post-form">
+            <input
+              type="text"
+              name="title"
+              placeholder="Title"
+              required
+              class="form-input"
+            />
+
+            <textarea
+              name="content"
+              placeholder="Content"
+              required
+              class="form-textarea"
+            ></textarea>
+
+            <button type="submit" class="submit-btn">Post</button>
+          </form>
+        </div>
+      </div>
 
       <section id="chat-page" class="page" style="display: none">
         <div class="chat-container">
@@ -134,19 +187,18 @@
         </div>
       </section>
 
-      <section id="create-post-page" class="page" style="display: none">
-        <h2>Create New Post</h2>
-        <div class="error-message" id="post-error"></div>
-        <form action="" id="create-post-form">
-          <input type="text" name="title" placeholder="Titile" required />
-          <textarea
-            type="text"
-            name="content"
-            placeholder="Content"
-            required
-          ></textarea>
-          <button type="submit">Post</button>
-        </form>
+      <section id="404-page" class="page" style="display: none">
+        <div style="text-align: center">
+          <h1>404</h1>
+          <h2>Page Not Found</h2>
+          <p>The page you are looking for does not exist.</p>
+          <a
+            href="#"
+            onclick="showPage('feed')"
+            style="color: #007bff; text-decoration: none"
+            >Go to Home</a
+          >
+        </div>
       </section>
     </main>
 

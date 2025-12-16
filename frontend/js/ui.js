@@ -1,4 +1,4 @@
-function showPage(pageName) {
+function showPage(pageName, skipHistory = false) {
     const pages = document.querySelectorAll('.page');
     pages.forEach(page => page.style.display = 'none');
 
@@ -8,11 +8,43 @@ function showPage(pageName) {
     }
 
     const header = document.getElementById('main-header');
-    if (pageName === 'login' || pageName === 'register') {
+    if (pageName === 'login' || pageName === 'register' || pageName === '404') {
         header.style.display = 'none';
     } else {
         header.style.display = 'block';
     }
+
+    if (pageName === 'feed' && typeof loadPosts === 'function') {
+        loadPosts();
+    }
+
+    // Update URL without page reload
+    if (!skipHistory) {
+        const url = pageName === 'feed' ? '/home' : `/${pageName}`;
+        window.history.pushState({ page: pageName }, '', url);
+    }
+}
+
+// Handle browser back/forward buttons
+window.addEventListener('popstate', function (event) {
+    if (event.state && event.state.page) {
+        showPage(event.state.page, true);
+    } else {
+        // If no state, determine from URL
+        const path = window.location.pathname;
+        const pageName = getPageFromPath(path);
+        showPage(pageName, true);
+    }
+});
+
+function getPageFromPath(path) {
+    if (path === '/' || path === '/home') return 'feed';
+    if (path === '/login') return 'login';
+    if (path === '/register') return 'register';
+    if (path === '/chat') return 'chat';
+    if (path === '/create-post') return 'create-post';
+    if (path === '/profile') return 'profile';
+    return '404';
 }
 
 async function initUI() {
@@ -24,18 +56,20 @@ async function initUI() {
     console.log('Auth data:', authData);
 
     if (authData.authenticated) {
-        showPage('feed');
+        const path = window.location.pathname;
+        const pageName = getPageFromPath(path);
+        showPage(pageName, true);
         document.getElementById('main-header').style.display = 'block';
     } else {
         const path = window.location.pathname;
         if (path === '/register' || path === '/register.html') {
-            showPage('register');
+            showPage('register', true);
 
             if (authData.errors && authData.errors.length > 0) {
                 showErrors(authData.errors, 'register');
             }
         } else {
-            showPage('login');
+            showPage('login', true);
 
             // Show errors in login container
             if (authData.errors && authData.errors.length > 0) {

@@ -1,11 +1,12 @@
 package handlers
 
 import (
+	"encoding/json"
 	"net/http"
 	"real-time-forum/backend/config"
 	"real-time-forum/backend/database"
-	"real-time-forum/backend/models"
 	"strings"
+	"time"
 )
 
 func IndexHandler(w http.ResponseWriter, r *http.Request) {
@@ -14,46 +15,35 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	// 	return
 	// }
 
-	if r.URL.Path != "/" {
-		w.WriteHeader(http.StatusNotFound)
-		renderPage(w, r, "error", config.NotFound)
+	// if r.URL.Path != "/" {
+	// 	w.WriteHeader(http.StatusNotFound)
+	// 	renderPage(w, r, "error", config.NotFound)
+	// 	return
+	// }
+
+	// posts, filter, err := fetchAndFilterPosts(r)
+	// if err != nil {
+	// 	w.WriteHeader(http.StatusInternalServerError)
+	// 	config.WriteErrorLog("error.log", "failed to fetch/filter posts: "+err.Error())
+	// 	renderPage(w, r, "error", config.InternalServerError)
+	// 	return
+	// }
+	validSPARoutes := map[string]bool{
+		"/":         true,
+		"/home":     true,
+		"/login":    true,
+		"/register": true,
+		"/chat":     true,
+		"/profile":  true,
+	}
+
+	if validSPARoutes[r.URL.Path] {
+		http.ServeFile(w, r, "frontend/index.html")
 		return
 	}
 
-	sessionID := getSessionID(r)
-	if sessionID == "" {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
-		return
-	}
-
-	posts, filter, err := fetchAndFilterPosts(r)
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		config.WriteErrorLog("error.log", "failed to fetch/filter posts: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
-		return
-	}
-
-	categories, err := models.FetchAllCategories()
-	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		config.WriteErrorLog("error.log", "failed to fetch categories: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
-		return
-	}
-
-	errorType := r.URL.Query().Get("error")
-	errorType = errorString(errorType)
-
-	// Get validation errors from temporary storage using the package functions
-	var validationErrorList []string
-	if sessionID != "" {
-		validationErrorList = GetValidationErrors(sessionID)
-	}
-
-	data := prepareIndexData(posts, categories, filter, errorType, validationErrorList)
-
-	renderPage(w, r, "index", data)
+	w.WriteHeader(http.StatusNotFound)
+	renderPage(w, r, "error", config.NotFound)
 }
 
 // handleCreatePost handles POST requests for creating posts
@@ -155,4 +145,141 @@ func HandleCreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func GetPostsHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	// Check authentication
+	username := CurrentUsername(r)
+	if username == "" {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]any{
+			"errors": []string{"Unauthorized"},
+		})
+		return
+	}
+
+	// Fetch all posts
+	rows, err := database.DB.Query(`
+		SELECT p.id, p.title, p.body, p.created_at, u.username
+		FROM posts p
+		JOIN users u ON p.user_id = u.id
+		ORDER BY p.created_at DESC
+	`)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]any{
+			"errors": []string{"Failed to fetch posts"},
+		})
+		return
+	}
+	defer rows.Close()
+
+	type Post struct {
+		ID        int       `json:"id"`
+		Title     string    `json:"title"`
+		Content   string    `json:"content"`
+		Author    string    `json:"author"`
+		CreatedAt time.Time `json:"created_at"`
+	}
+
+	var posts []Post
+	for rows.Next() {
+		var post Post
+		if err := rows.Scan(&post.ID, &post.Title, &post.Content, &post.CreatedAt, &post.Author); err != nil {
+			continue
+		}
+		posts = append(posts, post)
+	}
+
+	if posts == nil {
+		posts = []Post{}
+	}
+
+	json.NewEncoder(w).Encode(posts)
+}
+
+// create new posts in JSON
+func CreatedPostsHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	// Check authentication
+	username := CurrentUsername(r)
+	if username == "" {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]any{
+			"errors": []string{"Unauthorized"},
+		})
+		return
+	}
+
+	// Parse JSON request
+	var requestData struct {
+		Title   string `json:"title"`
+		Content string `json:"content"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]any{
+			"errors": []string{"Invalid request format"},
+		})
+		return
+	}
+
+	title := strings.TrimSpace(requestData.Title)
+	content := strings.TrimSpace(requestData.Content)
+
+	// Validation
+	var validationErrors []string
+
+	if title == "" {
+		validationErrors = append(validationErrors, "Title is required")
+	} else if len(title) > 128 {
+		validationErrors = append(validationErrors, "Title is too long (max 128 characters)")
+	}
+
+	if content == "" {
+		validationErrors = append(validationErrors, "Content is required")
+	} else if len(content) > 512 {
+		validationErrors = append(validationErrors, "Content is too long (max 512 characters)")
+	}
+
+	if len(validationErrors) > 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]any{
+			"errors": validationErrors,
+		})
+		return
+	}
+
+	// Get user ID
+	uid, _, _, _, _, err := database.GetUserByUsername(username)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]any{
+			"errors": []string{"Failed to get user information"},
+		})
+		return
+	}
+
+	// Create post
+	_, err = database.DB.Exec(
+		`INSERT INTO posts(user_id, title, body) VALUES (?, ?, ?)`,
+		uid, title, content,
+	)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]any{
+			"errors": []string{"Failed to create post"},
+		})
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]any{
+		"success": true,
+		"message": "Post created successfully",
+	})
 }
