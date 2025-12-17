@@ -22,6 +22,7 @@ class ChatManager {
         
         // Load conversations
         await this.loadConversations();
+        this.filteredConversations = this.conversations;
         
         this.isInitialized = true;
     }
@@ -378,6 +379,13 @@ class ChatManager {
         }
 
         this.characterCount();
+
+        // const chatContainer = document.getElementById('chat-container');
+        // if (chatContainer) {
+        //     chatContainer.addEventListener('click', async () =>{
+
+        //     });
+        // }
     }
 
     showAll() {

@@ -50,7 +50,8 @@ SELECT
     COALESCE(MAX(m.created_at), '1970-01-01 00:00:00') AS LastMessageAt,
     COALESCE((SELECT m2.content FROM messages m2 WHERE (m2.sender_id = u.id AND m2.receiver_id = ?) 
     OR (m2.sender_id = ? AND m2.receiver_id = u.id)
-    ORDER BY m2.created_at DESC LIMIT 1), '') AS LastMessage
+    ORDER BY m2.created_at DESC LIMIT 1), '') AS LastMessage,
+	COUNT(CASE WHEN m.receiver_id = ? AND m.is_read = 0 THEN 1 END) AS UnreadCount
 	FROM users u
 	LEFT JOIN messages m ON (
     (m.sender_id = u.id AND m.receiver_id = ?) OR
@@ -60,7 +61,7 @@ SELECT
 	ORDER BY LastMessageAt DESC, u.username ASC;
 	`
 
-	rows, err := db.Query(query, userID, userID, userID, userID, userID)
+	rows, err := db.Query(query, userID, userID, userID, userID, userID, userID)
 	if err != nil {
 		http.Error(w, "Failed to fetch conversations: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -75,7 +76,7 @@ SELECT
 			&conv.Username,
 			&conv.LastMessageAt,
 			&conv.LastMessage,
-			// &conv.UnreadCount, || For future to add
+			&conv.UnreadCount,
 		)
 		if err != nil {
 			fmt.Println(err.Error())
