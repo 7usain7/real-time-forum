@@ -65,6 +65,10 @@ function initializeSidebar() {
 
 async function loadCategoriesIntoSidebar() {
     try {
+        const status = await getAuthStatus();
+        if (!status.authenticated) {
+            return;
+        }
         const response = await fetch('/api/categories', {
             method: 'GET',
             credentials: 'include'

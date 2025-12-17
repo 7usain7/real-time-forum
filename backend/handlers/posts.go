@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"real-time-forum/backend/config"
 	"real-time-forum/backend/database"
@@ -10,31 +11,21 @@ import (
 )
 
 func IndexHandler(w http.ResponseWriter, r *http.Request) {
-	// if r.Method == http.MethodPost {
-	// 	handleCreatePost(w, r)
-	// 	return
-	// }
+	if session := getSessionID(r); session == "" {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
 
-	// if r.URL.Path != "/" {
-	// 	w.WriteHeader(http.StatusNotFound)
-	// 	renderPage(w, r, "error", config.NotFound)
-	// 	return
-	// }
+	if r.URL.Path == "/" {
+		http.Redirect(w, r, "/home", http.StatusSeeOther)
+		return
+	}
 
-	// posts, filter, err := fetchAndFilterPosts(r)
-	// if err != nil {
-	// 	w.WriteHeader(http.StatusInternalServerError)
-	// 	config.WriteErrorLog("error.log", "failed to fetch/filter posts: "+err.Error())
-	// 	renderPage(w, r, "error", config.InternalServerError)
-	// 	return
-	// }
 	validSPARoutes := map[string]bool{
-		"/":         true,
-		"/home":     true,
-		"/login":    true,
-		"/register": true,
-		"/chat":     true,
-		"/profile":  true,
+		"/":        true,
+		"/home":    true,
+		"/chat":    true,
+		"/profile": true,
 	}
 
 	if validSPARoutes[r.URL.Path] {
@@ -47,6 +38,11 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func SubForumHandler(w http.ResponseWriter, r *http.Request) {
+	if session := getSessionID(r); session == "" {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+
 	path := r.URL.Path
 	if r.Method == http.MethodPost {
 		category := strings.TrimSpace(r.FormValue("category"))
@@ -73,36 +69,42 @@ func SubForumHandler(w http.ResponseWriter, r *http.Request) {
 
 	subforum := parts[2]
 
-	renderPage(w, r, subforum, nil)
+	if containsCategory(subforum) {
+		renderPage(w, r, subforum, nil)
+		return
+	}
+
+	w.WriteHeader(http.StatusNotFound)
+	renderPage(w, r, "error", nil)
 }
 
-// func containsCategory(category string) bool {
-// 	rows, err := database.DB.Query(`SELECT name FROM categories`)
-// 	if err != nil {
-// 		log.Fatal(err)
-// 	}
-// 	defer rows.Close()
+func containsCategory(category string) bool {
+	rows, err := database.DB.Query(`SELECT name FROM categories`)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer rows.Close()
 
-// 	var categories []string
-// 	for rows.Next() {
-// 		var name string
-// 		if err := rows.Scan(&name); err != nil {
-// 			log.Fatal(err)
-// 		}
-// 		categories = append(categories, name)
-// 	}
+	var categories []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			log.Fatal(err)
+		}
+		categories = append(categories, name)
+	}
 
-// 	if err := rows.Err(); err != nil {
-// 		log.Fatal(err)
-// 	}
+	if err := rows.Err(); err != nil {
+		log.Fatal(err)
+	}
 
-// 	for _, c := range categories {
-// 		if strings.EqualFold(c, category) {
-// 			return true
-// 		}
-// 	}
-// 	return false
-// }
+	for _, c := range categories {
+		if strings.EqualFold(c, category) {
+			return true
+		}
+	}
+	return false
+}
 
 // handleCreatePost handles POST requests for creating posts
 func HandleCreatePost(w http.ResponseWriter, r *http.Request) {

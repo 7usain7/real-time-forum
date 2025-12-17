@@ -44,7 +44,7 @@ window.addEventListener('popstate', function (event) {
 
 function getPageFromPath(path) {
     for (const category of categories) {
-        if (path === `/r/${category}`) return 'feed';
+        if (path.toLowerCase() === `/r/${category}`) return 'feed';
     }
     if (path === '/' || path === '/home') return 'feed';
     if (path === '/login') return 'login';
@@ -58,13 +58,13 @@ function getPageFromPath(path) {
 async function initUI() {
     setupLoginForm();
     setupRegisterForm();
-    categories = await getCategories();
 
     // Check authentication and show page
     const authData = await getAuthStatus();
     console.log('Auth data:', authData);
 
     if (authData.authenticated) {
+        categories = await getCategories();
         const path = window.location.pathname;
         const pageName = getPageFromPath(path);
         showPage(pageName, true);
