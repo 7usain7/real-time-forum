@@ -11,8 +11,8 @@ import (
 )
 
 func IndexHandler(w http.ResponseWriter, r *http.Request) {
-	if session := getSessionID(r); session == "" {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
+	if session := CurrentUsername(r); session == "" {
+		renderPage(w, http.StatusUnauthorized)
 		return
 	}
 

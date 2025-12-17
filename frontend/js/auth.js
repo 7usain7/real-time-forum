@@ -5,18 +5,18 @@ async function initAuth() {
 
     if (path === '/login') {
         if (authenticated) {
-            window.location.href = '/';
+            window.location.href = '/home';
             return;
         }
         showPage('login');
     } else if (path === '/register') {
         if (authenticated) {
-            window.location.href = '/';
+            window.location.href = '/home';
             return;
         }
         setupRegisterForm();
         showPage('register');
-    } else if (path === '/') {
+    } else if (path === '/' || path === '/home') {
         if (authenticated) {
             showPage('feed');
         } else {

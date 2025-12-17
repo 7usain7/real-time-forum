@@ -305,6 +305,11 @@
                 >Connecting...</span
               >
             </div>
+            <div id="status-selector" class="status-selector">
+              <a id="status-selector-all" class="status-selector" onclick="chatManager.showAll(); return false;"> All </a>
+              <a id="status-selector-online" class="status-selector" onclick="chatManager.showOnline(); return false;"> Online </a>
+              <a id="status-selector-offline" class="status-selector" onclick="chatManager.showOffline(); return false;"> Offline </a>
+            </div>
             <div class="users-list-scroll" id="conversations-list"></div>
           </div>
 

@@ -83,6 +83,7 @@ async function initUI() {
             }
         } else {
             showPage('login', true);
+            window.history.pushState({ page: 'login' }, '', '/login');
 
             // Show errors in login container
             if (authData.errors && authData.errors.length > 0) {

@@ -1,6 +1,7 @@
 class ChatManager {
     constructor() {
         this.conversations = [];
+        this.filteredConversations = [];
         this.currentChatUser = null;
         this.messages = [];
         this.messageOffset = 0;
@@ -58,51 +59,53 @@ class ChatManager {
             }
             
             this.conversations = await response.json();
-            this.renderConversations();
+            this.renderConversations(this.conversations);
         } catch (error) {
             console.error('Error loading conversations:', error);
             this.showError('Failed to load conversations');
         }
     }
 
-    renderConversations() {
+    renderConversations(conversations) {
         const container = document.getElementById('conversations-list');
         if (!container) {
             console.error('conversations-list element not found!');
             return;
         }
 
-        if (this.conversations.length === 0) {
-            container.innerHTML = `
-                <div class="no-users-message">
-                    <h4>No conversations yet</h4>
-                    <p>Start chatting with other users!</p>
-                </div>
-            `;
-            return;
-        }
-
-        container.innerHTML = this.conversations.map(conv => `
-            <div class="user-item ${conv.user_id === this.currentChatUser?.user_id ? 'active' : ''} ${conv.unread_count > 0 ? 'unread' : ''}" 
-                 data-user-id="${conv.user_id}"
-                 onclick="chatManager.openChat(${conv.user_id}, '${this.escapeHtml(conv.username)}')">
-                <div class="user-avatar">
-                    <div class="status-indicator ${conv.is_online ? 'online' : 'offline'}"></div>
-                    <span class="avatar-text">${conv.username.charAt(0).toUpperCase()}</span>
-                </div>
-                <div class="user-info">
-                    <div class="user-info-header">
-                        <span class="user-name">${this.escapeHtml(conv.username)}</span>
-                        <span class="last-message-time">${this.formatTime(conv.last_message_at)}</span>
+        if (conversations) {
+            if (conversations.length === 0) {
+                container.innerHTML = `
+                    <div class="no-users-message">
+                        <h4>No conversations yet</h4>
+                        <p>Start chatting with other users!</p>
                     </div>
-                    <div class="user-preview">
-                        <span class="last-message">${this.escapeHtml(conv.last_message) || 'No messages yet'}</span>
-                        ${conv.unread_count > 0 ? `<span class="unread-badge">${conv.unread_count}</span>` : ''}
+                `;
+                return;
+            } else {
+                container.innerHTML = conversations.map(conv => `
+                    <div class="user-item ${this.currentChatUser && conv.user_id === this.currentChatUser.user_id ? 'active' : ''}
+                                          ${conv.unread_count > 0 ? 'unread' : ''}" 
+                        data-user-id="${conv.user_id}"
+                        onclick="chatManager.openChat(${conv.user_id}, '${this.escapeHtml(conv.username)}')">
+                        <div class="user-avatar">
+                            <div class="status-indicator ${conv.is_online ? 'online' : 'offline'}"></div>
+                            <span class="avatar-text">${conv.username.charAt(0).toUpperCase()}</span>
+                        </div>
+                        <div class="user-info">
+                            <div class="user-info-header">
+                                <span class="user-name">${this.escapeHtml(conv.username)}</span>
+                                <span class="last-message-time">${this.formatTime(conv.last_message_at)}</span>
+                            </div>
+                            <div class="user-preview">
+                                <span class="last-message">${this.escapeHtml(conv.last_message) || 'No messages yet'}</span>
+                                ${conv.unread_count > 0 ? `<span class="unread-badge">${conv.unread_count}</span>` : ''}
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </div>
-        `).join('');
-        
+                `).join('');
+            }
+        }   
     }
 
     async openChat(userId, username) {
@@ -129,16 +132,16 @@ class ChatManager {
         if (headerStatus) {
         const user = this.conversations.find(conv => conv.user_id === userId);
         
-        if (user) {
-            if (!user.is_online) {
-                headerStatus.classList.add('offline');
-                headerStatus.textContent = "Offline";
-            } else {
-                headerStatus.classList.remove('offline');
-                headerStatus.textContent = "Online";
+            if (user) {
+                if (!user.is_online) {
+                    headerStatus.classList.add('offline');
+                    headerStatus.textContent = "Offline";
+                } else {
+                    headerStatus.classList.remove('offline');
+                    headerStatus.textContent = "Online";
+                }
             }
         }
-    }
 
         // Add mobile active class
         const chatContainer = document.querySelector('.chat-container');
@@ -151,7 +154,7 @@ class ChatManager {
         await this.loadMessages();
         
         // Update conversation list
-        this.renderConversations();
+        this.renderConversations(this.filteredConversations);
     }
 
     async loadMessages(isLoadingMore = false) {
@@ -350,7 +353,7 @@ class ChatManager {
                     if (this.currentChatUser && input.value.trim()) {
                         wsClient.sendTypingIndicator(this.currentChatUser.user_id);
                     }
-                }, 500);
+                }, 700);
             });
         }
 
@@ -377,6 +380,22 @@ class ChatManager {
         this.characterCount();
     }
 
+    showAll() {
+        this.filteredConversations = this.conversations;
+        this.loadConversations();
+    }
+
+    showOnline() {
+        this.filteredConversations = this.conversations.filter(convo => convo.is_online);
+        this.renderConversations(this.filteredConversations);
+
+    }
+
+    showOffline() {
+        this.filteredConversations = this.conversations.filter(convo => !convo.is_online);
+        this.renderConversations(this.filteredConversations); 
+    }
+
     updateConnectionStatus(isConnected) {
         const statusEl = document.getElementById('connection-status');
         if (statusEl) {
@@ -392,7 +411,6 @@ class ChatManager {
 
     showError(message) {
         console.error('Chat error:', message);
-        // You can add UI error display here
     }
 
     formatTime(timestamp) {
