@@ -45,6 +45,12 @@ func handleChatMessage(hub *Hub, msg *Message) {
 		return
 	}
 
+	const maxMessageLength = 8192
+	if len(msg.Content) > maxMessageLength {
+		log.Printf("ERROR: Message exceeds maximum length (%d > %d)", len(msg.Content), maxMessageLength)
+		return
+	}
+
 	// Save message to database
 	result, err := db.Exec(`
 		INSERT INTO messages (sender_id, receiver_id, content, created_at, is_read)
