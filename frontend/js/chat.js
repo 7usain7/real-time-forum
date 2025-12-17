@@ -156,6 +156,7 @@ class ChatManager {
         
         // Update conversation list
         this.renderConversations(this.filteredConversations);
+        this.loadConversations();
     }
 
     async loadMessages(isLoadingMore = false) {

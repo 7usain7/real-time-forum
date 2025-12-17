@@ -142,7 +142,7 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		identifier = strings.TrimSpace(r.FormValue("username"))
+		identifier = strings.ToLower((strings.TrimSpace(r.FormValue("username"))))
 		password = r.FormValue("password")
 	}
 
@@ -169,11 +169,11 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 	var hash string
 
 	// First try username
-	err := database.DB.QueryRow(`SELECT id, password_hash FROM users WHERE username = ?`, identifier).Scan(&userID, &hash)
+	err := database.DB.QueryRow(`SELECT id, password_hash FROM users WHERE LOWER(username) = LOWER(?)`, identifier).Scan(&userID, &hash)
 
 	// If not found by username, try email
 	if err == sql.ErrNoRows && models.IsEmail(identifier) {
-		err = database.DB.QueryRow(`SELECT id, password_hash FROM users WHERE email = ?`, identifier).Scan(&userID, &hash)
+		err = database.DB.QueryRow(`SELECT id, password_hash FROM users WHERE LOWER(email) = LOWER(?)`, identifier).Scan(&userID, &hash)
 	}
 
 	if err == sql.ErrNoRows {
