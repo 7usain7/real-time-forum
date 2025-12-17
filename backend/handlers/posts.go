@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"real-time-forum/backend/config"
 	"real-time-forum/backend/database"
@@ -10,31 +11,21 @@ import (
 )
 
 func IndexHandler(w http.ResponseWriter, r *http.Request) {
-	// if r.Method == http.MethodPost {
-	// 	handleCreatePost(w, r)
-	// 	return
-	// }
+	if session := getSessionID(r); session == "" {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
 
-	// if r.URL.Path != "/" {
-	// 	w.WriteHeader(http.StatusNotFound)
-	// 	renderPage(w, r, "error", config.NotFound)
-	// 	return
-	// }
+	if r.URL.Path == "/" {
+		http.Redirect(w, r, "/home", http.StatusSeeOther)
+		return
+	}
 
-	// posts, filter, err := fetchAndFilterPosts(r)
-	// if err != nil {
-	// 	w.WriteHeader(http.StatusInternalServerError)
-	// 	config.WriteErrorLog("error.log", "failed to fetch/filter posts: "+err.Error())
-	// 	renderPage(w, r, "error", config.InternalServerError)
-	// 	return
-	// }
 	validSPARoutes := map[string]bool{
-		"/":         true,
-		"/home":     true,
-		"/login":    true,
-		"/register": true,
-		"/chat":     true,
-		"/profile":  true,
+		"/":        true,
+		"/home":    true,
+		"/chat":    true,
+		"/profile": true,
 	}
 
 	if validSPARoutes[r.URL.Path] {
@@ -44,6 +35,75 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusNotFound)
 	renderPage(w, r, "error", config.NotFound)
+}
+
+func SubForumHandler(w http.ResponseWriter, r *http.Request) {
+	if session := getSessionID(r); session == "" {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+
+	path := r.URL.Path
+	if r.Method == http.MethodPost {
+		category := strings.TrimSpace(r.FormValue("category"))
+		if category != "" {
+			http.Redirect(w, r, "/r/"+category, http.StatusSeeOther)
+			return
+		}
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+
+	if path == "/r/" || path == "/r" {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+
+	// Expecting path like /r/{subforum}
+	parts := strings.Split(path, "/")
+	if len(parts) < 3 || parts[1] != "r" || parts[2] == "" {
+		w.WriteHeader(http.StatusNotFound)
+		renderPage(w, r, "error", config.NotFound)
+		return
+	}
+
+	subforum := parts[2]
+
+	if containsCategory(subforum) {
+		renderPage(w, r, subforum, nil)
+		return
+	}
+
+	w.WriteHeader(http.StatusNotFound)
+	renderPage(w, r, "error", nil)
+}
+
+func containsCategory(category string) bool {
+	rows, err := database.DB.Query(`SELECT name FROM categories`)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer rows.Close()
+
+	var categories []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			log.Fatal(err)
+		}
+		categories = append(categories, name)
+	}
+
+	if err := rows.Err(); err != nil {
+		log.Fatal(err)
+	}
+
+	for _, c := range categories {
+		if strings.EqualFold(c, category) {
+			return true
+		}
+	}
+	return false
 }
 
 // handleCreatePost handles POST requests for creating posts
@@ -210,7 +270,7 @@ func GetPostsHandler(w http.ResponseWriter, r *http.Request) {
 			SELECT pc.post_id, c.id, c.name
 			FROM categories c
 			JOIN post_categories pc ON c.id = pc.category_id
-			WHERE pc.post_id IN (` + generatePlaceholders(len(postIDs)) + `)
+			WHERE pc.post_id IN (`+generatePlaceholders(len(postIDs))+`)
 			ORDER BY pc.post_id, c.name
 		`, toInterfaceSlice(postIDs)...)
 
@@ -390,7 +450,7 @@ func GetCategoriesHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := database.DB.Query("SELECT id, name FROM categories ORDER BY name")
+	rows, err := database.DB.Query("SELECT id, name FROM categories ORDER BY id")
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]any{

@@ -209,6 +209,7 @@ async function setupCreatePostForm() {
 async function loadPosts() {
     const postsContainer = document.getElementById('posts-container');
     if (!postsContainer) return;
+    
 
     try {
         const response = await fetch('/api/posts', {
@@ -218,7 +219,16 @@ async function loadPosts() {
 
         if (response.ok) {
             const posts = await response.json();
-            displayPosts(posts);
+            const path = window.location.pathname.split('/');
+            if (path.length === 3) {
+                categoryNames = await getCategories();
+                if (path[1] === 'r' && categoryNames.includes(path[2].toLowerCase())) {
+                    let categoryID = categoryNames.indexOf(path[2]) + 1;
+                    filterAndSortPosts(categoryID);
+                }
+            } else {
+                displayPosts(posts);
+            }
         } else {
             postsContainer.innerHTML = '<p>Failed to load posts</p>';
         }
