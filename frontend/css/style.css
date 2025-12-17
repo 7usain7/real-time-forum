@@ -1615,7 +1615,8 @@ small {
   font-family: inherit;
   margin-top: 4px;
   margin-left: auto;
-  margin-right: 8px;
+  margin-right: 10px;
+  margin-bottom: 8px;
 }
 
 #current-char-count {
