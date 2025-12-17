@@ -15,7 +15,7 @@ import (
 // LoginHandler handles login page
 func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	if CurrentUsername(r) != "" {
-		http.Redirect(w, r, "/", http.StatusSeeOther)
+		http.Redirect(w, r, "/home", http.StatusSeeOther)
 		return
 	}
 
@@ -24,7 +24,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	renderPage(w, r, "index", "login")
+	renderPage(w)
 }
 
 // RegisterHandler handles user registration
@@ -37,13 +37,13 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		RegisterPOST(w, r)
 		return
 	}
-	renderPage(w, r, "register", nil)
+	renderPage(w)
 }
 
 func RegisterPOST(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		renderPage(w, r, "error", config.BadRequest)
+		renderPage(w)
 		return
 	}
 
@@ -73,7 +73,7 @@ func RegisterPOST(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		config.WriteErrorLog("error.log", "database error during registration: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
+		renderPage(w)
 		return
 	}
 
@@ -85,7 +85,7 @@ func RegisterPOST(w http.ResponseWriter, r *http.Request) {
 		if emailExists {
 			Errors = append(Errors, ErrorMessages["email_registered"])
 		}
-		renderPage(w, r, "register", nil)
+		renderPage(w)
 		return
 	}
 
@@ -94,7 +94,7 @@ func RegisterPOST(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		config.WriteErrorLog("error.log", "failed to hash password: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
+		renderPage(w)
 		return
 	}
 
@@ -103,7 +103,7 @@ func RegisterPOST(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		config.WriteErrorLog("error.log", "failed to create user: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
+		renderPage(w)
 		return
 	}
 
@@ -138,7 +138,7 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
 			config.WriteErrorLog("error.log", "failed to parse form: "+err.Error())
-			renderPage(w, r, "error", config.InternalServerError)
+			renderPage(w)
 			return
 		}
 
@@ -186,7 +186,7 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 		} else {
 			w.WriteHeader(http.StatusUnauthorized)
 			Errors = append(Errors, ErrorMessages["invalid_credentials"])
-			renderPage(w, r, "login", Errors)
+			renderPage(w)
 		}
 		return
 	}
@@ -201,7 +201,7 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 		} else {
 			w.WriteHeader(http.StatusInternalServerError)
 			config.WriteErrorLog("error.log", "database error during login: "+err.Error())
-			renderPage(w, r, "error", config.InternalServerError)
+			renderPage(w)
 		}
 		return
 	}
@@ -217,7 +217,7 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 		} else {
 			w.WriteHeader(http.StatusUnauthorized)
 			Errors = append(Errors, ErrorMessages["invalid_credentials"])
-			renderPage(w, r, "login", Errors)
+			renderPage(w)
 		}
 		return
 	}
@@ -234,7 +234,7 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 		} else {
 			w.WriteHeader(http.StatusInternalServerError)
 			config.WriteErrorLog("error.log", "failed to generate session ID: "+err.Error())
-			renderPage(w, r, "error", config.InternalServerError)
+			renderPage(w)
 		}
 		return
 	}
@@ -253,7 +253,7 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 		} else {
 			w.WriteHeader(http.StatusInternalServerError)
 			config.WriteErrorLog("error.log", "failed to create session: "+err.Error())
-			renderPage(w, r, "error", config.InternalServerError)
+			renderPage(w)
 		}
 		return
 	}
@@ -287,7 +287,7 @@ func LoginPOST(w http.ResponseWriter, r *http.Request) {
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		renderPage(w, r, "error", config.MethodNotAllowed)
+		renderPage(w)
 		return
 	}
 

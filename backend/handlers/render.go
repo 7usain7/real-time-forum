@@ -7,39 +7,24 @@ import (
 )
 
 // renderPage renders different data based on the page
-func renderPage(w http.ResponseWriter, r *http.Request, templateName string, data any) {
+func renderPage(w http.ResponseWriter, data ...int) {
 	file := "frontend/index.html"
+	statusCode := http.StatusOK
+	if len(data) > 0 {
+		statusCode = data[0]
+	}
+
 	tpl, err := template.ParseFiles(file)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		config.WriteErrorLog("error.log", "failed to parse template: "+err.Error())
-		// Send minimal HTML as fallback
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		http.Error(w, "HTML parsing error", http.StatusInternalServerError)
 		return
 	}
 
-	// Determine which page to show initially
-	username := CurrentUsername(r)
-	initialPage := "login"
-	if username != "" {
-		initialPage = "feed"
-	}
-
-	// Create page data with initial state
-	pageData := struct {
-		InitialPage string
-		Username    string
-		Data        any
-	}{
-		InitialPage: initialPage,
-		Username:    username,
-		Data:        data,
-	}
-
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := tpl.Execute(w, pageData); err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
+	w.WriteHeader(statusCode)
+
+	if err := tpl.Execute(w, nil); err != nil {
 		config.WriteErrorLog("error.log", "failed to execute template: "+err.Error())
-		http.Error(w, "Template Error", http.StatusInternalServerError)
 	}
 }

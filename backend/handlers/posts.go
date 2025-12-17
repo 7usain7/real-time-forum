@@ -29,12 +29,11 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if validSPARoutes[r.URL.Path] {
-		http.ServeFile(w, r, "frontend/index.html")
+		renderPage(w)
 		return
 	}
 
-	w.WriteHeader(http.StatusNotFound)
-	renderPage(w, r, "error", config.NotFound)
+	renderPage(w, http.StatusNotFound)
 }
 
 func SubForumHandler(w http.ResponseWriter, r *http.Request) {
@@ -63,19 +62,18 @@ func SubForumHandler(w http.ResponseWriter, r *http.Request) {
 	parts := strings.Split(path, "/")
 	if len(parts) < 3 || parts[1] != "r" || parts[2] == "" {
 		w.WriteHeader(http.StatusNotFound)
-		renderPage(w, r, "error", config.NotFound)
+		renderPage(w)
 		return
 	}
 
 	subforum := parts[2]
 
 	if containsCategory(subforum) {
-		renderPage(w, r, subforum, nil)
+		renderPage(w)
 		return
 	}
 
-	w.WriteHeader(http.StatusNotFound)
-	renderPage(w, r, "error", nil)
+	renderPage(w, http.StatusNotFound)
 }
 
 func containsCategory(category string) bool {
@@ -118,7 +116,7 @@ func HandleCreatePost(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		config.WriteErrorLog("error.log", "failed to parse form: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
+		renderPage(w)
 		return
 	}
 
@@ -160,7 +158,7 @@ func HandleCreatePost(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		config.WriteErrorLog("error.log", "failed to get user ID: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
+		renderPage(w)
 		return
 	}
 
@@ -172,7 +170,7 @@ func HandleCreatePost(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		config.WriteErrorLog("error.log", "failed to create post: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
+		renderPage(w)
 		return
 	}
 
@@ -181,7 +179,7 @@ func HandleCreatePost(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		config.WriteErrorLog("error.log", "failed to get post ID: "+err.Error())
-		renderPage(w, r, "error", config.InternalServerError)
+		renderPage(w)
 		return
 	}
 	postID := int(RawPostID)
