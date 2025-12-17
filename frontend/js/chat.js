@@ -364,7 +364,7 @@ class ChatManager {
             sendBtn.addEventListener('click', () => this.sendMessage());
         }
 
-        // Scroll to load more messages with throttle
+        // Scroll to load more messages with debounce
         const messagesContainer = document.getElementById('messages-container');
         if (messagesContainer) {
             let scrollTimer;
@@ -374,7 +374,7 @@ class ChatManager {
                     if (messagesContainer.scrollTop < 100 && this.hasMoreMessages) {
                         this.loadMessages(true);
                     }
-                }, 200);
+                }, 400);
             });
         }
 
