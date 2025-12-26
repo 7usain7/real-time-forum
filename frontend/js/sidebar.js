@@ -40,9 +40,6 @@ function initializeSidebar() {
         e.stopPropagation();
     });
 
-    // Load categories into dropdown
-    loadCategoriesIntoSidebar();
-
     // Category filter change handler
     if (categoryFilter) {
         categoryFilter.addEventListener('change', (e) => {
@@ -65,10 +62,6 @@ function initializeSidebar() {
 
 async function loadCategoriesIntoSidebar() {
     try {
-        const status = await getAuthStatus();
-        if (!status.authenticated) {
-            return;
-        }
         const response = await fetch('/api/categories', {
             method: 'GET',
             credentials: 'include'

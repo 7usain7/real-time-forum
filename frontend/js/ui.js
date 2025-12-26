@@ -9,14 +9,18 @@ function showPage(pageName, skipHistory = false) {
     }
 
     const header = document.getElementById('main-header');
-    if (pageName === 'login' || pageName === 'register' || pageName === '404') {
+    const sidebar = document.getElementById('sidebar');
+    if (pageName === 'login' || pageName === 'register' || pageName === '404' || pageName === 'terms') {
         header.style.display = 'none';
+        if (sidebar) sidebar.style.display = 'none';
     } else if (pageName === 'chat') {
         if (typeof initializeChatIfNeeded === 'function') {
             initializeChatIfNeeded();
         }
+        if (sidebar) sidebar.style.display = 'block';
     } else {
         header.style.display = 'block';
+        if (sidebar) sidebar.style.display = 'block';
     }
 
     if (pageName === 'feed' && typeof loadPosts === 'function') {
@@ -56,6 +60,7 @@ function getPageFromPath(path) {
     if (path === '/chat') return 'chat';
     if (path === '/create-post') return 'create-post';
     if (path === '/profile') return 'profile';
+    if (path === '/terms') return 'terms';
     return '404';
 }
 
@@ -63,18 +68,25 @@ async function initUI() {
     setupLoginForm();
     setupRegisterForm();
 
+    const path = window.location.pathname;
+    if (path === '/terms') {
+        showPage('terms', true);
+        return;
+    }
+
     // Check authentication and show page
     const authData = await getAuthStatus();
     console.log('Auth data:', authData);
 
     if (authData.authenticated) {
         categories = await getCategories();
-        const path = window.location.pathname;
         const pageName = getPageFromPath(path);
         showPage(pageName, true);
         document.getElementById('main-header').style.display = 'block';
+        if (typeof loadCategoriesIntoSidebar === 'function') {
+            loadCategoriesIntoSidebar();
+        }
     } else {
-        const path = window.location.pathname;
         if (path === '/register' || path === '/register.html') {
             showPage('register', true);
 
@@ -131,6 +143,9 @@ function setupLoginForm() {
             if (response.ok) {
                 showPage('feed');
                 document.getElementById('main-header').style.display = 'block';
+                if (typeof loadCategoriesIntoSidebar === 'function') {
+                    loadCategoriesIntoSidebar();
+                }
             } else {
                 const data = await response.json();
                 if (data.errors && data.errors.length > 0) {
