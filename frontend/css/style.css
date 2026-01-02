@@ -143,6 +143,14 @@ body {
   animation: fadeIn 0.5s ease;
 }
 
+#terms-page {
+  max-width: 600px;
+  position: absolute;
+  left: 50%; 
+  transform: translate(-50%, -50%);
+  width: 100%;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
