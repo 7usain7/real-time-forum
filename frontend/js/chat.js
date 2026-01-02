@@ -13,22 +13,22 @@ class ChatManager {
 
     async initialize() {
         if (this.isInitialized) return;
-
+        
         this.setupWebSocketHandlers();
         this.initializeEventListeners();
-
+        
         // Connect WebSocket
         wsClient.connect();
-
+        
         // Load conversations
         await this.loadConversations();
         this.filteredConversations = this.conversations;
-
+        
         this.isInitialized = true;
     }
 
     setupWebSocketHandlers() {
-
+        
         wsClient.on('chat_message', (message) => {
             this.handleIncomingMessage(message);
         });
@@ -48,20 +48,17 @@ class ChatManager {
         wsClient.on('connection_change', (isConnected) => {
             this.updateConnectionStatus(isConnected);
         });
-
-        wsClient.on('error', (message) => {
-            this.handleError(message);
-        });
+        
     }
 
     async loadConversations() {
         try {
             const response = await fetch('/api/conversations');
-
+            
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}: ${response.statusText}`);
             }
-
+            
             this.conversations = await response.json();
             this.renderConversations(this.conversations);
         } catch (error) {
@@ -109,11 +106,11 @@ class ChatManager {
                     </div>
                 `).join('');
             }
-        }
+        }   
     }
 
     async openChat(userId, username) {
-
+        
         this.currentChatUser = { user_id: userId, username: username };
         this.messages = [];
         this.messageOffset = 0;
@@ -122,7 +119,7 @@ class ChatManager {
         // Hide empty state, show active chat
         const emptyState = document.getElementById('chat-empty-state');
         const activeContent = document.getElementById('chat-active-content');
-
+        
         if (emptyState) emptyState.style.display = 'none';
         if (activeContent) activeContent.style.display = 'flex';
 
@@ -130,19 +127,22 @@ class ChatManager {
         const headerName = document.getElementById('chat-header-name');
         const headerAvatar = document.getElementById('chat-header-avatar');
         const headerStatus = document.getElementById('chat-header-status');
-
+        const sendBtn = document.getElementById('send-button');
+        
         if (headerName) headerName.textContent = username;
         if (headerAvatar) headerAvatar.textContent = username.charAt(0).toUpperCase();
         if (headerStatus) {
-            const user = this.conversations.find(conv => conv.user_id === userId);
-
+        const user = this.conversations.find(conv => conv.user_id === userId);
+        
             if (user) {
                 if (!user.is_online) {
                     headerStatus.classList.add('offline');
                     headerStatus.textContent = "Offline";
+                    sendBtn.disabled = true;
                 } else {
                     headerStatus.classList.remove('offline');
                     headerStatus.textContent = "Online";
+                    sendBtn.disabled = false;
                 }
             }
         }
@@ -156,7 +156,7 @@ class ChatManager {
 
         // Load messages
         await this.loadMessages();
-
+        
         // Update conversation list
         this.renderConversations(this.filteredConversations);
         this.loadConversations();
@@ -168,16 +168,16 @@ class ChatManager {
         }
 
         this.isLoadingMore = true;
-
+        
         try {
             const response = await fetch(
                 `/api/messages?user_id=${this.currentChatUser.user_id}&offset=${this.messageOffset}`
             );
-
+            
             if (!response.ok) throw new Error('Failed to load messages');
-
+            
             const newMessages = await response.json();
-
+            
             if (newMessages.length < 10) {
                 this.hasMoreMessages = false;
             }
@@ -214,14 +214,14 @@ class ChatManager {
         // Get current user ID from the first message (we need to know who "we" are)
         // Messages sent by us have sender_id = current user
         // We determine this by checking against currentChatUser
-        const currentUserId = this.messages.find(m => m.receiver_id === this.currentChatUser?.user_id)?.sender_id ||
-            this.messages.find(m => m.sender_id !== this.currentChatUser?.user_id)?.receiver_id;
+        const currentUserId = this.messages.find(m => m.receiver_id === this.currentChatUser?.user_id)?.sender_id || 
+                             this.messages.find(m => m.sender_id !== this.currentChatUser?.user_id)?.receiver_id;
 
         container.innerHTML = this.messages.map(msg => {
             // If the sender is the current chat user, it's a message FROM them (message-other)
             // If the sender is NOT the current chat user, it's a message FROM us (message-own)
             const isOwn = msg.sender_id !== this.currentChatUser?.user_id;
-
+            
             return `
                 <div class="message ${isOwn ? 'message-own' : 'message-other'}">
                     <div class="message-content">
@@ -244,7 +244,7 @@ class ChatManager {
             // Maintain scroll position when loading more messages
             container.scrollTop = container.scrollHeight - previousScrollHeight;
         }
-
+        
     }
 
     sendMessage() {
@@ -252,6 +252,22 @@ class ChatManager {
         const content = input.value.trim();
 
         if (!content || !this.currentChatUser) return;
+
+        const user = this.conversations.find(conv => conv.user_id === this.currentChatUser.user_id);
+        if (user && !user.is_online) {
+            console.log("offline");
+            const maxLengthEl = document.getElementById("max-length");
+            if (maxLengthEl) {
+                maxLengthEl.textContent = "Cannot send message. User is offline.";
+                maxLengthEl.style.display = "flex";
+            }
+
+            setTimeout(() => {
+                maxLengthEl.style.display = "none";
+            }, 5000);
+            return;
+            return;
+        }
 
         const maxLength = 8192;
         if (content.length > maxLength) {
@@ -272,7 +288,7 @@ class ChatManager {
     }
 
     handleIncomingMessage(message) {
-
+        
         // If message is from current chat user, add it to messages
         if (this.currentChatUser && message.sender_id === this.currentChatUser.user_id) {
             const newMessage = {
@@ -284,10 +300,10 @@ class ChatManager {
                 created_at: message.timestamp,
                 is_read: false
             };
-
+            
             this.messages.push(newMessage);
             this.renderMessages(true);
-
+            
             // Mark as read
             wsClient.markMessagesAsRead(message.sender_id);
             const indicator = document.getElementById('typing-indicator');
@@ -318,7 +334,7 @@ class ChatManager {
                 created_at: message.timestamp,
                 is_read: false
             };
-
+            
             this.messages.push(newMessage);
             this.renderMessages(true);
         }
@@ -340,16 +356,35 @@ class ChatManager {
             clearTimeout(this.typingTimeout);
             this.typingTimeout = setTimeout(() => {
                 indicator.style.display = 'none';
-            }, 10000);
+            }, 5000);
         }
     }
 
     handleUserStatusChange(data) {
-        // Update conversation list
         const conv = this.conversations.find(c => c.user_id === data.user_id);
         if (conv) {
             conv.is_online = data.is_online;
-            this.renderConversations();
+            this.renderConversations(this.filteredConversations);
+        }
+        
+        if (this.currentChatUser && this.currentChatUser.user_id === data.user_id) {
+            const headerStatus = document.getElementById('chat-header-status');
+            const sendBtn = document.getElementById('send-button');
+            
+            if (headerStatus) {
+                if (data.is_online) {
+                    headerStatus.classList.remove('offline');
+                    headerStatus.textContent = "Online";
+                    const textarea = document.getElementById('message-input');
+                    if (textarea && textarea.value.length <= 8192) {
+                        sendBtn.disabled = false;
+                    }
+                } else {
+                    headerStatus.classList.add('offline');
+                    headerStatus.textContent = "Offline";
+                    sendBtn.disabled = true;
+                }
+            }
         }
     }
 
@@ -419,7 +454,7 @@ class ChatManager {
 
     showOffline() {
         this.filteredConversations = this.conversations.filter(convo => !convo.is_online);
-        this.renderConversations(this.filteredConversations);
+        this.renderConversations(this.filteredConversations); 
     }
 
     updateConnectionStatus(isConnected) {
@@ -447,7 +482,7 @@ class ChatManager {
         if (diff < 60000) return 'Just now';
         if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
         if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
-
+        
         let formattedDate = date.toLocaleDateString();
         if (formattedDate === "01/01/1970" || formattedDate === "1/1/1970") {
             return "";
@@ -466,14 +501,19 @@ class ChatManager {
         return div.innerHTML;
     }
 
-    characterCount() {
+    characterCount(){
         const textarea = document.getElementById('message-input');
         const counter = document.getElementById('current-char-count');
         const send = document.getElementById("send-button");
+        
         textarea.addEventListener('input', () => {
             counter.textContent = textarea.value.length;
-            if (textarea.value.length > 8192) {
-                counter.style.color = "red";
+            
+            // Check if current user is offline
+            const isUserOffline = this.currentChatUser && 
+                this.conversations.find(conv => conv.user_id === this.currentChatUser.user_id && !conv.is_online);
+            
+            if (textarea.value.length > 8192 || isUserOffline) {
                 send.disabled = true;
             } else if (textarea.value.length > 7000) {
                 counter.style.color = "#ff9800";
@@ -485,7 +525,10 @@ class ChatManager {
         });
 
         textarea.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey && (textarea.value.length > 8192 || textarea.value.trim().length === 0)) {
+            const isUserOffline = this.currentChatUser && 
+                this.conversations.find(conv => conv.user_id === this.currentChatUser.user_id && !conv.is_online);
+                
+            if (e.key === 'Enter' && !e.shiftKey && (textarea.value.length > 8192 || textarea.value.trim().length === 0 || isUserOffline)) {
                 e.preventDefault();
             } else if (e.key === 'Enter' && !e.shiftKey && (textarea.value.length <= 8192)) {
                 counter.textContent = 0;
@@ -511,7 +554,7 @@ function closeMobileChat() {
 }
 
 // Initialize chat when the chat page is shown
-window.initializeChatIfNeeded = function () {
+window.initializeChatIfNeeded = function() {
     if (!chatManager.isInitialized) {
         chatManager.initialize();
     }

@@ -101,6 +101,24 @@ func (c *Client) WritePump() {
 				return
 			}
 
+			// Check if message is a chat message and if receiver is online
+			if message.Type == "chat_message" && message.ReceiverID > 0 {
+				if !c.hub.IsUserOnline(message.ReceiverID) {
+					// Receiver is offline, send error message back to sender
+					errorMsg := &Message{
+						Type: "error",
+						Data: map[string]interface{}{
+							"message": "Cannot send message: User is offline",
+						},
+					}
+					select {
+					case c.send <- errorMsg:
+					default:
+					}
+					continue
+				}
+			}
+
 			w, err := c.conn.NextWriter(websocket.TextMessage)
 			if err != nil {
 				return
