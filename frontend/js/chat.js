@@ -266,7 +266,6 @@ class ChatManager {
                 maxLengthEl.style.display = "none";
             }, 5000);
             return;
-            return;
         }
 
         const maxLength = 8192;
@@ -306,12 +305,17 @@ class ChatManager {
             
             // Mark as read
             wsClient.markMessagesAsRead(message.sender_id);
+            
             const indicator = document.getElementById('typing-indicator');
             indicator.style.display = "none";
+            
+            const conv = this.conversations.find(c => c.user_id === message.sender_id);
+            if (conv) {
+                this.openChat(conv.user_id, conv.username);
+            }
+        } else {
+            this.loadConversations();
         }
-
-        // Update conversations list
-        this.loadConversations();
     }
 
     handleMessageSent(message) {
@@ -513,14 +517,20 @@ class ChatManager {
             const isUserOffline = this.currentChatUser && 
                 this.conversations.find(conv => conv.user_id === this.currentChatUser.user_id && !conv.is_online);
             
-            if (textarea.value.length > 8192 || isUserOffline) {
+
+            if (textarea.value.length > 8192) {
+                counter.style.color = "red";
                 send.disabled = true;
             } else if (textarea.value.length > 7000) {
-                counter.style.color = "#ff9800";
+                counter.style.color = "orange";
                 send.disabled = false;
             } else {
-                counter.style.color = "black";
+                counter.style.color = "green";
                 send.disabled = false;
+            }
+            
+            if (isUserOffline) {
+                send.disabled = true;
             }
         });
 

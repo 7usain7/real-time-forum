@@ -1629,11 +1629,7 @@ small {
 
 #current-char-count {
   font-weight: 500;
-  color: var(--text-dark);
-}
-
-#max-char-count {
-  color: var(--text-light);
+  color: green;
 }
 
 /* ==========================================
